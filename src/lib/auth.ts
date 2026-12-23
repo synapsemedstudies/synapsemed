@@ -21,28 +21,30 @@ export interface AuthenticatedUser {
  * Wrapped in React cache() so it runs at most ONCE per server request.
  */
 export const getCurrentUser = cache(async (): Promise<AuthenticatedUser | null> => {
-  const cookieStore = cookies();
-  const demoRole = cookieStore.get("demo_role")?.value;
+  // Local demo session ONLY allowed in development (never in production)
+  if (process.env.NODE_ENV === "development") {
+    const cookieStore = cookies();
+    const demoRole = cookieStore.get("demo_role")?.value;
 
-  // Local demo session for instant verification/prototyping
-  if (demoRole === "admin") {
-    return {
-      id: "00000000-0000-0000-0000-000000000001",
-      email: "admin@synapsemed.edu",
-      fullName: "Faculty Administrator",
-      role: "admin",
-      rollNumber: null,
-      batchId: null,
-    };
-  } else if (demoRole === "student") {
-    return {
-      id: "00000000-0000-0000-0000-000000000002",
-      email: "student@synapsemed.edu",
-      fullName: "Student User",
-      role: "student",
-      rollNumber: "MED-001",
-      batchId: null,
-    };
+    if (demoRole === "admin") {
+      return {
+        id: "00000000-0000-0000-0000-000000000001",
+        email: "admin@synapsemed.edu",
+        fullName: "Faculty Administrator",
+        role: "admin",
+        rollNumber: null,
+        batchId: null,
+      };
+    } else if (demoRole === "student") {
+      return {
+        id: "00000000-0000-0000-0000-000000000002",
+        email: "student@synapsemed.edu",
+        fullName: "Student User",
+        role: "student",
+        rollNumber: "MED-001",
+        batchId: null,
+      };
+    }
   }
 
   try {
@@ -55,24 +57,26 @@ export const getCurrentUser = cache(async (): Promise<AuthenticatedUser | null> 
       return null;
     }
 
-    // Fast-path: if user_metadata has role and name (set during account creation/login),
-    // return immediately without an extra round-trip to PostgreSQL!
-    if (authUser.user_metadata?.role) {
+    // Read role strictly from server-controlled app_metadata if present,
+    // otherwise look up the authoritative users table in PostgreSQL.
+    const appRole = authUser.app_metadata?.role as "admin" | "student" | undefined;
+
+    if (appRole === "admin" || appRole === "student") {
       return {
         id: authUser.id,
         email: authUser.email,
         fullName:
-          authUser.user_metadata.full_name ||
-          (authUser.user_metadata.role === "admin"
+          authUser.user_metadata?.full_name ||
+          (appRole === "admin"
             ? "Faculty Administrator"
             : authUser.email.split("@")[0]),
-        role: authUser.user_metadata.role as "admin" | "student",
-        rollNumber: authUser.user_metadata.roll_number || null,
-        batchId: null,
+        role: appRole,
+        rollNumber: authUser.user_metadata?.roll_number || null,
+        batchId: authUser.user_metadata?.batch_id || null,
       };
     }
 
-    // Fallback: Fetch user details and role from Drizzle DB if metadata missing
+    // Authoritative fallback: Fetch user details and role from PostgreSQL
     const [dbUser] = await db
       .select()
       .from(users)
@@ -86,16 +90,16 @@ export const getCurrentUser = cache(async (): Promise<AuthenticatedUser | null> 
         fullName: dbUser.fullName,
         role: dbUser.role as "admin" | "student",
         rollNumber: dbUser.rollNumber,
-        batchId: null,
+        batchId: dbUser.batchId,
       };
     }
 
     return {
       id: authUser.id,
       email: authUser.email,
-      fullName: authUser.email.split("@")[0],
+      fullName: authUser.user_metadata?.full_name || authUser.email.split("@")[0],
       role: "student",
-      rollNumber: null,
+      rollNumber: authUser.user_metadata?.roll_number || null,
       batchId: null,
     };
   } catch {

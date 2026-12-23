@@ -1,113 +1,179 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { GlassCard, ReadingSurface } from "@/components/ui/glass";
-import type { Quiz, QuizQuestion } from "@/db/schema";
-import { submitQuizAttempt } from "@/actions/attempts";
+import type { Quiz } from "@/db/schema";
+import { submitQuizAttempt, type RunnerQuestion } from "@/actions/attempts";
 import { cn } from "@/lib/utils";
 
 interface QuizRunnerProps {
   quiz: Quiz;
-  questions: QuizQuestion[];
+  questions: RunnerQuestion[];
 }
 
 export function QuizRunner({ quiz, questions }: QuizRunnerProps) {
   const router = useRouter();
-
-  // Storage key
-  const storageKey = `synapsemed_quiz_${quiz.id}_state`;
+  const storageKey = `synapsemed_quiz_${quiz.id}_state_v2`;
 
   // State
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, "A" | "B" | "C" | "D">>({});
+  const [endsAt, setEndsAt] = useState<number>(() => Date.now() + quiz.durationMinutes * 60 * 1000);
   const [timeLeft, setTimeLeft] = useState(quiz.durationMinutes * 60);
+  const [isHydrated, setIsHydrated] = useState(false);
+  const [isOnline, setIsOnline] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [paletteDrawerOpen, setPaletteDrawerOpen] = useState(false);
 
-  // Restore state from localStorage on mount
+  const answersRef = useRef(answers);
+  answersRef.current = answers;
+  const endsAtRef = useRef(endsAt);
+  endsAtRef.current = endsAt;
+  const hasAutoSubmittedRef = useRef(false);
+
+  // Track online/offline status for reassuring student UX
+  useEffect(() => {
+    setIsOnline(typeof navigator !== "undefined" ? navigator.onLine : true);
+    const goOnline = () => setIsOnline(true);
+    const goOffline = () => setIsOnline(false);
+    window.addEventListener("online", goOnline);
+    window.addEventListener("offline", goOffline);
+    return () => {
+      window.removeEventListener("online", goOnline);
+      window.removeEventListener("offline", goOffline);
+    };
+  }, []);
+
+  // Restore state from localStorage once on mount
   useEffect(() => {
     try {
       const saved = localStorage.getItem(storageKey);
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (parsed.answers) setAnswers(parsed.answers);
-        if (typeof parsed.timeLeft === "number" && parsed.timeLeft > 0) {
-          setTimeLeft(parsed.timeLeft);
+        if (parsed.answers && typeof parsed.answers === "object") {
+          setAnswers(parsed.answers);
+        }
+        if (typeof parsed.endsAt === "number" && parsed.endsAt > Date.now()) {
+          setEndsAt(parsed.endsAt);
+          setTimeLeft(Math.max(0, Math.ceil((parsed.endsAt - Date.now()) / 1000)));
         }
       }
     } catch {
-      // ignore
+      // ignore storage read errors
+    } finally {
+      setIsHydrated(true);
     }
   }, [storageKey]);
 
-  // Persist state to localStorage on every change
+  // Persist answers & endsAt only when answers or endsAt actually change (not every second!)
   useEffect(() => {
+    if (!isHydrated) return;
     try {
       localStorage.setItem(
         storageKey,
-        JSON.stringify({ answers, timeLeft })
+        JSON.stringify({ answers, endsAt })
       );
     } catch {
-      // ignore
+      // ignore storage write errors
     }
-  }, [answers, timeLeft, storageKey]);
+  }, [answers, endsAt, storageKey, isHydrated]);
 
-  // Submit attempt callback with safe local-storage preservation on failure
+  // Submit attempt callback with automatic retry & safe localStorage preservation
   const handleFinalSubmit = useCallback(async () => {
     if (isSubmitting) return;
     setIsSubmitting(true);
     setSubmitError(null);
 
-    const timeTaken = quiz.durationMinutes * 60 - timeLeft;
+    const totalSecs = quiz.durationMinutes * 60;
+    const remainingSecs = Math.max(0, Math.ceil((endsAtRef.current - Date.now()) / 1000));
+    const timeTaken = Math.max(1, totalSecs - remainingSecs);
 
-    try {
-      const res = await submitQuizAttempt({
-        quizId: quiz.id,
-        timeTakenSeconds: Math.max(1, timeTaken),
-        answers,
-      });
+    const maxAttempts = 3;
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      try {
+        const res = await submitQuizAttempt({
+          quizId: quiz.id,
+          timeTakenSeconds: timeTaken,
+          answers: answersRef.current,
+        });
 
-      if (res.success) {
-        try {
-          localStorage.removeItem(storageKey);
-        } catch {
-          // ignore
+        if (res.success) {
+          try {
+            localStorage.removeItem(storageKey);
+          } catch {
+            // ignore
+          }
+          router.push(`/dashboard/quizzes/${quiz.id}/result`);
+          return;
         }
-        router.push(`/dashboard/quizzes/${quiz.id}/result`);
-      } else {
-        setSubmitError(res.error || "Submission failed. Your answers are preserved; please retry.");
-        setIsSubmitting(false);
+
+        if (attempt === maxAttempts) {
+          setSubmitError(res.error || "Submission failed. Your answers are safely saved on this device; please retry.");
+          setIsSubmitting(false);
+          return;
+        }
+      } catch (err) {
+        if (attempt === maxAttempts) {
+          const msg = err instanceof Error ? err.message : "Network error. Your answers are safely saved on this device; please retry.";
+          setSubmitError(msg);
+          setIsSubmitting(false);
+          return;
+        }
       }
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : "Network error. Your answers are preserved; please retry.";
-      setSubmitError(msg);
-      setIsSubmitting(false);
+      // Exponential backoff before retry: 600ms, 1200ms
+      await new Promise((r) => setTimeout(r, attempt * 600));
     }
-  }, [isSubmitting, quiz.durationMinutes, quiz.id, timeLeft, answers, storageKey, router]);
+  }, [isSubmitting, quiz.durationMinutes, quiz.id, storageKey, router]);
 
-  // Countdown timer
+  // Single drift-free countdown timer (does NOT re-subscribe every second)
   useEffect(() => {
-    if (timeLeft <= 0) {
-      handleFinalSubmit();
-      return;
-    }
+    if (!isHydrated) return;
 
-    const timer = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(timer);
-          handleFinalSubmit();
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
+    const tick = () => {
+      const remaining = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
+      setTimeLeft(remaining);
+      if (remaining <= 0 && !hasAutoSubmittedRef.current) {
+        hasAutoSubmittedRef.current = true;
+        handleFinalSubmit();
+      }
+    };
 
+    tick();
+    const timer = setInterval(tick, 1000);
     return () => clearInterval(timer);
-  }, [timeLeft, handleFinalSubmit]);
+  }, [endsAt, isHydrated, handleFinalSubmit]);
+
+  // Keyboard shortcuts: Left/Right arrows to navigate, A/B/C/D or 1/2/3/4 to select
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (showConfirmModal || paletteDrawerOpen) return;
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+
+      if (e.key === "ArrowRight") {
+        setCurrentIndex((prev) => Math.min(questions.length - 1, prev + 1));
+      } else if (e.key === "ArrowLeft") {
+        setCurrentIndex((prev) => Math.max(0, prev - 1));
+      } else {
+        const keyMap: Record<string, "A" | "B" | "C" | "D"> = {
+          a: "A", A: "A", "1": "A",
+          b: "B", B: "B", "2": "B",
+          c: "C", C: "C", "3": "C",
+          d: "D", D: "D", "4": "D",
+        };
+        const mapped = keyMap[e.key];
+        const currentQ = questions[currentIndex];
+        if (mapped && currentQ) {
+          setAnswers((prev) => ({ ...prev, [currentQ.id]: mapped }));
+        }
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [currentIndex, questions, showConfirmModal, paletteDrawerOpen]);
 
   // Format time mm:ss
   const formatTime = (secs: number) => {
@@ -150,9 +216,21 @@ export function QuizRunner({ quiz, questions }: QuizRunnerProps) {
           <span className="hidden sm:inline text-xs text-slate-400 font-mono">
             ({answeredCount}/{questions.length} answered)
           </span>
-          <span className="hidden md:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-emerald-500/10 text-[10px] text-emerald-300 font-mono border border-emerald-500/20">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-            <span>Saved on this device</span>
+          <span
+            className={cn(
+              "hidden md:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10px] font-mono border transition-colors",
+              isOnline
+                ? "bg-emerald-500/10 text-emerald-300 border-emerald-500/20"
+                : "bg-amber-500/15 text-amber-300 border-amber-500/30"
+            )}
+          >
+            <span
+              className={cn(
+                "w-1.5 h-1.5 rounded-full",
+                isOnline ? "bg-emerald-400" : "bg-amber-400 animate-pulse"
+              )}
+            />
+            <span>{isOnline ? "Saved on this device" : "Offline — saved locally"}</span>
           </span>
         </div>
 

@@ -25,7 +25,7 @@ export default function LoginPage({
             Synapse<span className="text-transparent bg-clip-text bg-gradient-to-r from-sky-400 to-indigo-300">Med</span>
           </h1>
           <p className="text-slate-400 text-xs font-['Space_Grotesk'] uppercase tracking-widest mt-1">
-            College Notes & Quiz Portal
+            Medical PYQ & Quiz Portal
           </p>
         </div>
 

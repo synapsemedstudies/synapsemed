@@ -28,7 +28,7 @@ export default function SignupPage() {
             Create Student Profile
           </h2>
           <p className="text-slate-400 text-xs mb-5">
-            Fill in your college details to unlock notes and timed quizzes.
+            Fill in your college details to unlock university PYQs and timed quizzes.
           </p>
 
           <SignupForm />
@@ -36,7 +36,7 @@ export default function SignupPage() {
 
         {/* Security Note */}
         <ReadingSurface className="mt-4 p-3 text-center text-[11px] text-slate-400 bg-black/40 border-white/5">
-          Student accounts have personal quiz progress tracking and mistake notebook indexing.
+          Student accounts have personal quiz progress tracking and instant performance analytics.
         </ReadingSurface>
       </div>
     </div>

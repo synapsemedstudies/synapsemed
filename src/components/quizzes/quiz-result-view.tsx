@@ -159,11 +159,11 @@ export function QuizResultView({
                 {/* Concept Deep Link Button if chapter_slug exists */}
                 {q.chapterSlug && (
                   <Link
-                    href={`/dashboard/notes?chapter=${encodeURIComponent(q.chapterSlug)}`}
+                    href="/dashboard/pyq"
                     className="px-3 py-1.5 rounded-xl liquid-pill-active text-sky-200 hover:text-white text-xs font-['Space_Grotesk'] font-semibold flex items-center gap-1.5 transition-all shadow-[0_0_12px_rgba(99,102,241,0.3)]"
                   >
                     <span className="material-symbols-outlined text-[15px]">menu_book</span>
-                    <span>Review Concept Note</span>
+                    <span>Review Chapter PYQs</span>
                   </Link>
                 )}
               </div>

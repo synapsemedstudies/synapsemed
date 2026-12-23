@@ -11,12 +11,8 @@ export default async function StudentPYQPage({
   await requireStudent();
   const syllabus = await getPYQSyllabusTree();
 
-  // Resolve initial chapter on server to eliminate client fetch waterfall
-  let initialChapterId = searchParams.chapter;
-  if (!initialChapterId && syllabus.length > 0 && syllabus[0].chapters.length > 0) {
-    initialChapterId = syllabus[0].chapters[0].id;
-  }
-
+  // Only pre-load questions if a specific chapter is requested via URL
+  const initialChapterId = searchParams.chapter;
   const initialQuestions = initialChapterId
     ? await getChapterPYQs(initialChapterId)
     : [];

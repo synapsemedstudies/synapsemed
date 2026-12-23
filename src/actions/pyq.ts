@@ -11,7 +11,7 @@ import {
   type PYQQuestion,
 } from "@/db/schema";
 import { eq, asc, desc, sql } from "drizzle-orm";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag, unstable_cache } from "next/cache";
 
 export interface ChapterWithPYQCount extends Chapter {
   pyqCount: number;
@@ -329,74 +329,93 @@ An oblique intermuscular canal in the lower part of anterior abdominal wall, ~4 
 
 /**
  * Fetch medical college syllabus tree with PYQ count per chapter.
+ * Cached for 5 minutes and invalidated on any admin PYQ/subject/chapter mutation.
  */
+const getCachedPYQSyllabusTree = unstable_cache(
+  async (): Promise<SubjectWithPYQChapters[]> => {
+    try {
+      const [rawSubjects, rawChapters, questionCounts] = await Promise.all([
+        db.select().from(subjects).orderBy(asc(subjects.orderIndex)),
+        db.select().from(chapters).orderBy(asc(chapters.orderIndex)),
+        db
+          .select({
+            chapterId: pyqQuestions.chapterId,
+            count: sql<number>`count(*)::int`,
+          })
+          .from(pyqQuestions)
+          .groupBy(pyqQuestions.chapterId),
+      ]);
+
+      if (rawSubjects.length === 0) {
+        return process.env.NODE_ENV === "development" ? FALLBACK_SYLLABUS : [];
+      }
+
+      const countMap = new Map<string, number>();
+      for (const q of questionCounts) {
+        countMap.set(q.chapterId, q.count);
+      }
+
+      const chaptersBySubject = new Map<string, ChapterWithPYQCount[]>();
+      for (const ch of rawChapters) {
+        const chWithCount: ChapterWithPYQCount = {
+          ...ch,
+          pyqCount: countMap.get(ch.id) || 0,
+        };
+        const arr = chaptersBySubject.get(ch.subjectId) || [];
+        arr.push(chWithCount);
+        chaptersBySubject.set(ch.subjectId, arr);
+      }
+
+      return rawSubjects.map((s) => ({
+        ...s,
+        chapters: chaptersBySubject.get(s.id) || [],
+      }));
+    } catch (err) {
+      console.error("Error loading syllabus tree from DB:", err);
+      return process.env.NODE_ENV === "development" ? FALLBACK_SYLLABUS : [];
+    }
+  },
+  ["pyq-syllabus-tree"],
+  { tags: ["pyq"], revalidate: 300 }
+);
+
 export async function getPYQSyllabusTree(): Promise<SubjectWithPYQChapters[]> {
-  try {
-    const [rawSubjects, rawChapters, questionCounts] = await Promise.all([
-      db.select().from(subjects).orderBy(asc(subjects.orderIndex)),
-      db.select().from(chapters).orderBy(asc(chapters.orderIndex)),
-      db
-        .select({
-          chapterId: pyqQuestions.chapterId,
-          count: sql<number>`count(*)::int`,
-        })
-        .from(pyqQuestions)
-        .groupBy(pyqQuestions.chapterId),
-    ]);
-
-    if (rawSubjects.length === 0) {
-      return FALLBACK_SYLLABUS;
-    }
-
-    // Count questions per chapter from SQL aggregate
-    const countMap = new Map<string, number>();
-    for (const q of questionCounts) {
-      countMap.set(q.chapterId, q.count);
-    }
-
-    // Map chapters to subjects
-    const chaptersBySubject = new Map<string, ChapterWithPYQCount[]>();
-    for (const ch of rawChapters) {
-      const chWithCount: ChapterWithPYQCount = {
-        ...ch,
-        pyqCount: countMap.get(ch.id) || 0,
-      };
-      const arr = chaptersBySubject.get(ch.subjectId) || [];
-      arr.push(chWithCount);
-      chaptersBySubject.set(ch.subjectId, arr);
-    }
-
-    return rawSubjects.map((s) => ({
-      ...s,
-      chapters: chaptersBySubject.get(s.id) || [],
-    }));
-  } catch (err) {
-    console.error("Error loading syllabus tree from DB, serving fallback:", err);
-    return FALLBACK_SYLLABUS;
-  }
+  return getCachedPYQSyllabusTree();
 }
 
 /**
  * Fetch all PYQs for a specific chapter, sorted by marks desc (LAQs first, then SAQs).
+ * Cached for 5 minutes and invalidated via "pyq" tag.
  */
-export async function getChapterPYQs(chapterId: string): Promise<PYQQuestion[]> {
-  try {
-    const results = await db
-      .select()
-      .from(pyqQuestions)
-      .where(eq(pyqQuestions.chapterId, chapterId))
-      .orderBy(desc(pyqQuestions.marks), desc(pyqQuestions.createdAt));
+const getCachedChapterPYQs = unstable_cache(
+  async (chapterId: string): Promise<PYQQuestion[]> => {
+    try {
+      const results = await db
+        .select()
+        .from(pyqQuestions)
+        .where(eq(pyqQuestions.chapterId, chapterId))
+        .orderBy(desc(pyqQuestions.marks), desc(pyqQuestions.createdAt));
 
-    if (results.length > 0) {
-      return results;
+      if (results.length > 0) {
+        return results;
+      }
+
+      return process.env.NODE_ENV === "development"
+        ? FALLBACK_QUESTIONS[chapterId] || []
+        : [];
+    } catch (err) {
+      console.error("Error fetching chapter PYQs from DB:", err);
+      return process.env.NODE_ENV === "development"
+        ? FALLBACK_QUESTIONS[chapterId] || []
+        : [];
     }
+  },
+  ["chapter-pyqs"],
+  { tags: ["pyq"], revalidate: 300 }
+);
 
-    // Return fallback sample questions if DB not populated
-    return FALLBACK_QUESTIONS[chapterId] || [];
-  } catch (err) {
-    console.error("Error fetching chapter PYQs from DB, serving fallback:", err);
-    return FALLBACK_QUESTIONS[chapterId] || [];
-  }
+export async function getChapterPYQs(chapterId: string): Promise<PYQQuestion[]> {
+  return getCachedChapterPYQs(chapterId);
 }
 
 /**
@@ -429,6 +448,7 @@ export async function createPYQQuestion(
       })
       .returning();
 
+    revalidateTag("pyq");
     revalidatePath("/admin/pyq");
     revalidatePath("/dashboard/pyq");
     revalidatePath("/admin");
@@ -452,6 +472,7 @@ export async function deletePYQQuestion(
   try {
     await db.delete(pyqQuestions).where(eq(pyqQuestions.id, questionId));
 
+    revalidateTag("pyq");
     revalidatePath("/admin/pyq");
     revalidatePath("/dashboard/pyq");
     revalidatePath("/admin");
@@ -563,6 +584,7 @@ export async function importPYQsBulk(
       }
     });
 
+    revalidateTag("pyq");
     revalidatePath("/admin/pyq");
     revalidatePath("/dashboard/pyq");
     return { success: true, insertedCount: count };

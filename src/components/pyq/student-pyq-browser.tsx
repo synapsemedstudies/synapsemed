@@ -18,17 +18,19 @@ export function StudentPYQBrowser({
   initialChapterId,
   initialQuestions = [],
 }: StudentPYQBrowserProps) {
-  // Find initial subject & chapter
-  const defaultSubject = syllabus[0];
-  const defaultChapter =
-    syllabus.flatMap((s) => s.chapters).find((c) => c.id === initialChapterId) ||
-    defaultSubject?.chapters[0];
+  // Find initial subject & chapter (only pre-select chapter if explicitly passed in URL)
+  const matchedChapter = initialChapterId
+    ? syllabus.flatMap((s) => s.chapters).find((c) => c.id === initialChapterId)
+    : undefined;
+  const matchedSubject = matchedChapter
+    ? syllabus.find((s) => s.id === matchedChapter.subjectId)
+    : syllabus[0];
 
   const [selectedSubjectId, setSelectedSubjectId] = useState<string>(
-    defaultSubject?.id || ""
+    matchedSubject?.id || ""
   );
   const [selectedChapterId, setSelectedChapterId] = useState<string>(
-    defaultChapter?.id || ""
+    matchedChapter?.id || ""
   );
 
   // Filter & Search states
@@ -53,12 +55,15 @@ export function StudentPYQBrowser({
 
   // Load questions when selected chapter changes (skips initial render if SSR provided)
   useEffect(() => {
-    if (!selectedChapterId) return;
+    if (!selectedChapterId) {
+      setQuestions([]);
+      return;
+    }
 
     if (
       initialRenderRef.current &&
       initialQuestions.length > 0 &&
-      selectedChapterId === (defaultChapter?.id || "")
+      selectedChapterId === (initialChapterId || "")
     ) {
       initialRenderRef.current = false;
       return;
@@ -93,7 +98,7 @@ export function StudentPYQBrowser({
   return () => {
     isMounted = false;
   };
-}, [selectedChapterId, defaultChapter?.id, initialQuestions.length]);
+}, [selectedChapterId, initialChapterId, initialQuestions.length]);
 
   // Toggle expand/collapse
   const toggleExpand = (id: string) => {
@@ -130,21 +135,120 @@ export function StudentPYQBrowser({
     });
   }, [questions, typeFilter, searchQuery]);
 
+  if (!selectedChapterId) {
+    return (
+      <div className="flex flex-col gap-6 animate-page-enter">
+        {/* Header */}
+        <div className="flex flex-col gap-1.5">
+          <span className="w-fit px-2.5 py-0.5 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-300 text-[11px] font-semibold uppercase tracking-wider">
+            MBBS University PYQs
+          </span>
+          <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+            Select Subject &amp; Chapter
+          </h1>
+          <p className="text-slate-400 text-xs sm:text-sm">
+            Choose a subject tab below and pick a chapter to load past university questions and model answers.
+          </p>
+        </div>
+
+        {/* Subject Selection Tabs */}
+        <div className="flex flex-wrap items-center gap-2 p-1.5 rounded-2xl liquid-glass-subtle">
+          {syllabus.map((sub) => {
+            const isActive = sub.id === selectedSubjectId;
+            const totalQs = sub.chapters.reduce((a, b) => a + b.pyqCount, 0);
+            return (
+              <button
+                key={sub.id}
+                type="button"
+                onClick={() => setSelectedSubjectId(sub.id)}
+                className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all duration-200 active:scale-95 flex items-center gap-2 ${
+                  isActive
+                    ? "liquid-pill-active text-white shadow-[0_0_20px_rgba(99,102,241,0.3)]"
+                    : "text-slate-300 hover:text-white hover:bg-white/[0.05]"
+                }`}
+              >
+                <span>{sub.title}</span>
+                <span
+                  className={`text-[10px] px-2 py-0.5 rounded-full font-mono ${
+                    isActive ? "bg-white/20 text-white" : "bg-white/5 text-slate-400"
+                  }`}
+                >
+                  {totalQs}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Chapter Cards Grid for Active Subject */}
+        {activeSubject && activeSubject.chapters.length > 0 ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {activeSubject.chapters.map((ch, idx) => (
+              <button
+                key={ch.id}
+                type="button"
+                onClick={() => setSelectedChapterId(ch.id)}
+                className="text-left group focus:outline-none"
+              >
+                <GlassCard className="p-5 h-full flex flex-col justify-between gap-4 hover:border-indigo-400/40 hover:-translate-y-0.5 active:scale-[0.98] transition-all duration-200">
+                  <div className="flex items-start justify-between gap-3">
+                    <span className="px-2.5 py-1 rounded-lg bg-indigo-500/15 border border-indigo-500/25 text-indigo-300 text-[11px] font-mono font-bold">
+                      CH {String(idx + 1).padStart(2, "0")}
+                    </span>
+                    <span className="px-2.5 py-0.5 rounded-full bg-white/[0.06] border border-white/10 text-slate-300 text-[11px] font-mono">
+                      {ch.pyqCount} {ch.pyqCount === 1 ? "Question" : "Questions"}
+                    </span>
+                  </div>
+
+                  <div>
+                    <h3 className="text-base font-bold text-white group-hover:text-indigo-200 transition-colors leading-snug">
+                      {ch.title}
+                    </h3>
+                  </div>
+
+                  <div className="pt-3 border-t border-white/[0.08] flex items-center justify-between text-xs font-semibold text-indigo-300 group-hover:text-white transition-colors">
+                    <span>Load Chapter PYQs</span>
+                    <span className="material-symbols-outlined text-[16px] group-hover:translate-x-0.5 transition-transform">
+                      arrow_forward
+                    </span>
+                  </div>
+                </GlassCard>
+              </button>
+            ))}
+          </div>
+        ) : (
+          <GlassCard className="p-8 text-center text-slate-400 text-sm">
+            No chapters found for this subject yet.
+          </GlassCard>
+        )}
+      </div>
+    );
+  }
+
   return (
-    <div className="flex flex-col gap-6">
-      {/* Top Banner & Mobile Toggle */}
+    <div className="flex flex-col gap-6 animate-page-enter">
+      {/* Top Banner & Back to Selection */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-300 text-[11px] font-['Space_Grotesk'] font-bold uppercase tracking-wider">
-              MBBS University PYQs
-            </span>
-            <span className="text-slate-400 text-xs">&bull;</span>
-            <span className="text-slate-300 text-xs font-['Space_Grotesk'] font-semibold">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedChapterId("");
+                setSearchQuery("");
+                setTypeFilter("all");
+              }}
+              className="px-2.5 py-1 rounded-full liquid-glass-subtle hover:border-white/25 text-slate-200 hover:text-white text-[11px] font-semibold flex items-center gap-1 active:scale-95 transition-all"
+            >
+              <span className="material-symbols-outlined text-[14px]">arrow_back</span>
+              <span>Subjects &amp; Chapters</span>
+            </button>
+            <span className="text-slate-500 text-xs">&bull;</span>
+            <span className="text-indigo-300 text-xs font-semibold">
               {activeSubject?.title || "Medical College Exam Portal"}
             </span>
           </div>
-          <h1 className="font-['Space_Grotesk'] text-2xl sm:text-3xl font-bold text-white tracking-tight mt-1">
+          <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight mt-2">
             {activeChapter?.title || "Select a Chapter"}
           </h1>
         </div>

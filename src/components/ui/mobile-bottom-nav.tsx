@@ -40,9 +40,10 @@ export function MobileBottomNav({ items }: MobileBottomNavProps) {
           <Link
             key={item.href}
             href={item.href}
+            prefetch={true}
             onClick={() => setOptimisticHref(item.href)}
             className={cn(
-              "flex flex-col items-center justify-center flex-1 py-1 px-1 rounded-xl transition-all duration-200",
+              "flex flex-col items-center justify-center flex-1 py-1 px-1 rounded-xl transition-all duration-200 active:scale-95",
               isActive
                 ? "text-sky-300 font-semibold scale-105"
                 : "text-slate-400 hover:text-slate-200"

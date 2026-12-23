@@ -3,6 +3,8 @@ import { requireStudent } from "@/lib/auth";
 import { logoutAction } from "@/actions/auth";
 import { StudentShellClient } from "@/components/ui/student-shell-client";
 
+export const dynamic = "force-dynamic";
+
 export default async function StudentDashboardLayout({
   children,
 }: {

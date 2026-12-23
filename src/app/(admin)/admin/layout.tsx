@@ -5,6 +5,8 @@ import { logoutAction } from "@/actions/auth";
 import { FluidNav } from "@/components/ui/fluid-nav";
 import { MobileBottomNav } from "@/components/ui/mobile-bottom-nav";
 
+export const dynamic = "force-dynamic";
+
 const ADMIN_NAV_ITEMS = [
   { label: "Dashboard", href: "/admin", icon: "space_dashboard" },
   { label: "PYQ Bank", href: "/admin/pyq", icon: "history_edu" },
@@ -82,7 +84,7 @@ export default async function AdminLayout({
       </header>
 
       {/* Main Admin Viewport with bottom padding for mobile bar */}
-      <div className="pt-20 px-4 sm:px-8 md:px-12 pb-20 md:pb-16 max-w-7xl mx-auto relative z-10">
+      <div className="pt-20 px-4 sm:px-8 md:px-12 pb-20 md:pb-16 max-w-7xl mx-auto relative z-10 animate-page-enter">
         {children}
       </div>
 

@@ -2,6 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { FluidNav } from "@/components/ui/fluid-nav";
 import { MobileBottomNav } from "@/components/ui/mobile-bottom-nav";
 import type { AuthenticatedUser } from "@/lib/auth";
@@ -23,6 +24,7 @@ export function StudentShellClient({
   logoutAction,
   children,
 }: StudentShellClientProps) {
+  const pathname = usePathname();
   return (
     <div className="min-h-screen text-[#e2e8f0] relative">
       {/* Liquid Glass Top Bar */}
@@ -86,7 +88,10 @@ export function StudentShellClient({
       </header>
 
       {/* Main Content Viewport */}
-      <main className="pt-20 px-4 sm:px-6 lg:px-8 pb-20 md:pb-12 max-w-7xl mx-auto relative z-10">
+      <main
+        key={pathname}
+        className="pt-20 px-4 sm:px-6 lg:px-8 pb-20 md:pb-12 max-w-7xl mx-auto relative z-10 animate-page-enter"
+      >
         {children}
       </main>
 

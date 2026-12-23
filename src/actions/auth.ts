@@ -51,7 +51,7 @@ export async function loginAction(
     .where(eq(users.email, email))
     .limit(1);
 
-  const role = dbUser?.role || data.user.user_metadata?.role || "student";
+  const role = dbUser?.role || (data.user.app_metadata?.role as string | undefined) || "student";
 
   if (role === "admin") {
     redirect("/admin");
@@ -81,7 +81,8 @@ export async function signupStudentAction(
     return { error: "Password must be at least 6 characters long." };
   }
 
-  // 1. Pre-flight check: Prevent collisions in PostgreSQL database
+  // 1. Pre-flight check: Prevent collisions with already-claimed accounts
+  let preImportedUserId: string | null = null;
   try {
     const [existingUser] = await db
       .select({ id: users.id })
@@ -90,10 +91,22 @@ export async function signupStudentAction(
       .limit(1);
 
     if (existingUser) {
-      return { error: "An account with this email address already exists. Please sign in instead." };
+      // Check if this email already has a Supabase Auth account
+      const supabaseAdminCheck = getAdminClient();
+      const { data: authList } = await supabaseAdminCheck.auth.admin.listUsers();
+      const alreadyInAuth = authList?.users?.some(
+        (u) => u.email?.toLowerCase() === email
+      );
+
+      if (alreadyInAuth) {
+        return { error: "An account with this email address already exists. Please sign in instead." };
+      }
+
+      // Otherwise, this was a roster-imported student claiming their account
+      preImportedUserId = existingUser.id;
     }
 
-    if (rollNumber) {
+    if (rollNumber && !preImportedUserId) {
       const [existingRoll] = await db
         .select({ id: users.id })
         .from(users)
@@ -111,14 +124,16 @@ export async function signupStudentAction(
   const supabaseAdmin = getAdminClient();
   const totpSecret = null;
 
-  // 2. Create in Supabase Auth with collision detection
+  // 2. Create in Supabase Auth with server-controlled app_metadata role
   const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
     email,
     password,
     email_confirm: true,
+    app_metadata: {
+      role: "student",
+    },
     user_metadata: {
       full_name: fullName,
-      role: "student",
       roll_number: rollNumber,
       batch_id: batchId,
     },
@@ -136,17 +151,28 @@ export async function signupStudentAction(
     return { error: errorMsg || "Could not create authentication account. Please try again." };
   }
 
-  // 3. Insert into PostgreSQL users table with unique constraint rollback
+  // 3. Insert or claim pre-imported student row in PostgreSQL users table
   try {
-    await db.insert(users).values({
-      id: authData.user.id,
-      email,
-      fullName,
-      role: "student",
-      rollNumber,
-      batchId,
-      totpSecret,
-    });
+    if (preImportedUserId) {
+      await db
+        .update(users)
+        .set({
+          id: authData.user.id,
+          fullName,
+          rollNumber: rollNumber || undefined,
+        })
+        .where(eq(users.id, preImportedUserId));
+    } else {
+      await db.insert(users).values({
+        id: authData.user.id,
+        email,
+        fullName,
+        role: "student",
+        rollNumber,
+        batchId,
+        totpSecret,
+      });
+    }
   } catch (err: unknown) {
     console.error("DB Insert Error on student signup:", err);
     // Rollback auth user if DB insert fails

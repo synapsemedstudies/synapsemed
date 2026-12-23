@@ -112,10 +112,11 @@ export function FluidNav({ items, className }: FluidNavProps) {
           <Link
             key={item.href}
             href={item.href}
+            prefetch={true}
             data-nav-item="true"
             onClick={() => setOptimisticHref(item.href)}
             className={cn(
-              "relative z-10 px-4 py-1.5 text-xs font-['Space_Grotesk'] font-semibold rounded-full transition-colors duration-200 flex items-center gap-1.5",
+              "relative z-10 px-4 py-1.5 text-xs font-['Space_Grotesk'] font-semibold rounded-full transition-all duration-200 active:scale-95 flex items-center gap-1.5",
               isActive
                 ? "text-white"
                 : "text-slate-300 hover:text-white hover:bg-white/[0.04]"
