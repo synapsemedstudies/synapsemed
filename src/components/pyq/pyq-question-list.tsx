@@ -71,7 +71,7 @@ export function PYQQuestionList({
               className="w-full bg-[#0c0e1a]/80 border border-white/10 rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-400"
             />
           </div>
-          <div className="flex items-center gap-1 bg-white/5 p-1 rounded-xl border border-white/10 shrink-0">
+          <div className="flex items-center gap-1 bg-white/5 p-1 rounded-xl border border-white/10 overflow-x-auto max-w-full sm:shrink-0">
             {(["all", "laq", "saq", "case"] as const).map((t) => (
               <button
                 key={t}

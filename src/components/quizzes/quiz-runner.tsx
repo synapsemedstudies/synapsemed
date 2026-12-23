@@ -247,7 +247,7 @@ export function QuizRunner({ quiz, questions }: QuizRunnerProps) {
   return (
     <div className="flex flex-col gap-6 relative max-w-5xl mx-auto pb-16">
       {/* Floating Liquid Glass Countdown Timer Pill & Test Stats Bar */}
-      <div className="sticky top-18 z-30 flex items-center justify-between gap-3 p-3 rounded-2xl liquid-glass-card shadow-[0_8px_32px_rgba(0,0,0,0.5)]">
+      <div className="sticky top-20 z-30 flex items-center justify-between gap-2 sm:gap-3 p-3 rounded-2xl liquid-glass-card shadow-[0_8px_32px_rgba(0,0,0,0.5)]">
         <div className="flex items-center gap-2 overflow-hidden">
           <span className="font-['Space_Grotesk'] font-bold text-sm text-white truncate">
             {quiz.title}

@@ -255,9 +255,9 @@ export function StudentPYQBrowser({
                 key={ch.id}
                 type="button"
                 onClick={() => setSelectedChapterId(ch.id)}
-                className="text-left group focus:outline-none"
+                className="text-left group focus:outline-none w-full min-w-0"
               >
-                <GlassCard className="p-5 h-full flex flex-col justify-between gap-4 hover:border-indigo-400/40 hover:-translate-y-0.5 active:scale-[0.98] transition-all duration-200">
+                <GlassCard className="p-5 h-full w-full min-w-0 flex flex-col justify-between gap-4 hover:border-indigo-400/40 hover:-translate-y-0.5 active:scale-[0.98] transition-all duration-200 overflow-hidden">
                   <div className="flex items-start justify-between gap-3">
                     <span className="px-2.5 py-1 rounded-lg bg-indigo-500/15 border border-indigo-500/25 text-indigo-300 text-[11px] font-mono font-bold">
                       CH {String(idx + 1).padStart(2, "0")}
@@ -320,8 +320,8 @@ export function StudentPYQBrowser({
           </h1>
         </div>
 
-        {/* Mobile Topic Drawer Trigger */}
-        <div className="sm:hidden">
+        {/* Mobile & Tablet Topic Drawer Trigger */}
+        <div className="lg:hidden">
           <button
             type="button"
             onClick={() => setMobileDrawerOpen(!mobileDrawerOpen)}
@@ -344,11 +344,11 @@ export function StudentPYQBrowser({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Column: Subject & Chapter Navigator (Desktop + Mobile Drawer) */}
         <div
-          className={`lg:col-span-4 flex flex-col gap-4 ${
+          className={`lg:col-span-4 min-w-0 flex flex-col gap-4 ${
             mobileDrawerOpen ? "block" : "hidden lg:flex"
           }`}
         >
-          <GlassCard className="p-4 flex flex-col gap-4 sticky top-24 max-h-[calc(100vh-8rem)] overflow-hidden">
+          <GlassCard className="p-4 flex flex-col gap-4 lg:sticky lg:top-24 max-h-[60vh] lg:max-h-[calc(100vh-8rem)] overflow-hidden">
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <h2 className="text-xs font-['Space_Grotesk'] font-bold text-white uppercase tracking-wider flex items-center gap-2">
                 <span className="material-symbols-outlined text-indigo-400 text-[18px]">
@@ -421,11 +421,11 @@ export function StudentPYQBrowser({
         </div>
 
         {/* Right Column: Question Feed */}
-        <div className="lg:col-span-8 flex flex-col gap-5">
+        <div className="lg:col-span-8 min-w-0 flex flex-col gap-5">
           {/* Controls Bar: Type Filters, Search, Expand All */}
-          <GlassCard className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <GlassCard className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 min-w-0 overflow-hidden">
             {/* Filter Pills */}
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 min-w-0 max-w-full">
               <button
                 type="button"
                 onClick={() => setTypeFilter("all")}
@@ -473,8 +473,8 @@ export function StudentPYQBrowser({
             </div>
 
             {/* Search Input & Expand/Collapse Toggle */}
-            <div className="flex items-center gap-2">
-              <div className="relative flex-1 sm:w-48">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 min-w-0 sm:shrink-0">
+              <div className="relative flex-1 sm:w-48 min-w-0">
                 <input
                   type="text"
                   placeholder="Search questions..."
@@ -487,7 +487,7 @@ export function StudentPYQBrowser({
                 </span>
               </div>
 
-              <div className="flex items-center gap-1 shrink-0">
+              <div className="flex items-center justify-end gap-1 shrink-0">
                 <button
                   type="button"
                   onClick={expandAll}
@@ -607,11 +607,11 @@ export function StudentPYQBrowser({
 
                         {/* Repeat Years / Exam Tag */}
                         {q.repeatYears && (
-                          <span className="inline-flex items-center gap-1.5 text-[11px] font-['Space_Grotesk'] text-sky-300 bg-sky-500/10 px-2.5 py-0.5 rounded-full border border-sky-500/20">
-                            <span className="material-symbols-outlined text-[13px] text-sky-400">
+                          <span className="inline-flex items-center gap-1.5 text-[11px] font-['Space_Grotesk'] text-sky-300 bg-sky-500/10 px-2.5 py-0.5 rounded-full border border-sky-500/20 max-w-full break-words">
+                            <span className="material-symbols-outlined text-[13px] text-sky-400 shrink-0">
                               history
                             </span>
-                            <span>Repeated in: {q.repeatYears}</span>
+                            <span className="break-words">Repeated in: {q.repeatYears}</span>
                           </span>
                         )}
                       </div>

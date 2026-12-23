@@ -208,9 +208,9 @@ export function AdminPYQManager({ initialTree }: AdminPYQManagerProps) {
       )}
 
       {/* Main Layout Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Column: Syllabus Structure */}
-        <div className="lg:col-span-4 flex flex-col gap-4">
+        <div className="lg:col-span-4 min-w-0 flex flex-col gap-4">
           <SyllabusSidebar
             tree={tree}
             selectedSubjectId={selectedSubjectId}
@@ -223,7 +223,7 @@ export function AdminPYQManager({ initialTree }: AdminPYQManagerProps) {
         </div>
 
         {/* Right Column: Question Creator, Bulk Import & List */}
-        <div className="lg:col-span-8 flex flex-col gap-6">
+        <div className="lg:col-span-8 min-w-0 flex flex-col gap-6">
           <GlassCard className="p-6 flex flex-col gap-5">
             {/* Tab Selector */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/10 pb-4">
