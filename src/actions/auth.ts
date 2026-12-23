@@ -44,14 +44,32 @@ export async function loginAction(
   const cookieStore = cookies();
   cookieStore.delete("demo_role");
 
-  // Determine user role
-  const [dbUser] = await db
-    .select({ role: users.role })
-    .from(users)
-    .where(eq(users.email, email))
-    .limit(1);
+  // Determine user role from authoritative Postgres users table
+  let dbRole: string | undefined;
+  try {
+    const [dbUser] = await db
+      .select({ role: users.role })
+      .from(users)
+      .where(eq(users.email, email))
+      .limit(1);
+    dbRole = dbUser?.role;
+  } catch (err) {
+    console.warn("Role lookup fallback warning:", err);
+  }
 
-  const role = dbUser?.role || (data.user.app_metadata?.role as string | undefined) || "student";
+  const role = dbRole || (data.user.app_metadata?.role as string | undefined) || "student";
+
+  // Keep Supabase app_metadata.role in sync with Postgres so future requests skip DB role lookup
+  if (data.user.app_metadata?.role !== role) {
+    try {
+      const supabaseAdmin = getAdminClient();
+      await supabaseAdmin.auth.admin.updateUserById(data.user.id, {
+        app_metadata: { ...data.user.app_metadata, role },
+      });
+    } catch (syncErr) {
+      console.warn("Non-fatal app_metadata role sync warning:", syncErr);
+    }
+  }
 
   if (role === "admin") {
     redirect("/admin");

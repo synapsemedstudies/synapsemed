@@ -56,37 +56,29 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // 3. Update Supabase session only when session cookies actually exist
+  // 3. Refresh Supabase session only when session cookies actually exist
   const { response, user } = await updateSession(request);
 
-  // Read role strictly from server-controlled app_metadata (never user-editable user_metadata)
-  const verifiedRole =
-    (user?.app_metadata?.role as string | undefined) || "student";
-
-  // If public auth routes like /login or /signup, handle authenticated redirects
+  // If on /login or /signup and already authenticated, redirect to portal
+  // (unless ?error= is present, which prevents redirect loops if a layout rejected the session)
   if (isAuthRoute) {
-    if (user) {
+    const hasErrorParam = request.nextUrl.searchParams.has("error");
+    if (user && !hasErrorParam) {
+      const verifiedRole =
+        (user.app_metadata?.role as string | undefined) || "student";
       const redirectUrl = verifiedRole === "admin" ? "/admin" : "/dashboard";
       return NextResponse.redirect(new URL(redirectUrl, request.url));
     }
     return response;
   }
 
-  // If user is accessing protected routes: /admin or /dashboard
-  if (isProtectedAdmin || isProtectedStudent) {
-    if (!user) {
-      const loginUrl = new URL("/login", request.url);
-      loginUrl.searchParams.set("redirect", pathname);
-      return NextResponse.redirect(loginUrl);
-    }
-
-    if (isProtectedAdmin && verifiedRole !== "admin") {
-      return NextResponse.redirect(new URL("/dashboard", request.url));
-    }
-
-    if (isProtectedStudent && verifiedRole !== "student") {
-      return NextResponse.redirect(new URL("/admin", request.url));
-    }
+  // Protected routes: only enforce authentication in middleware.
+  // Authoritative role checks (admin vs student) run in Server Layouts (requireAdmin / requireStudent)
+  // so middleware and Postgres never disagree and cause redirect loops.
+  if ((isProtectedAdmin || isProtectedStudent) && !user) {
+    const loginUrl = new URL("/login", request.url);
+    loginUrl.searchParams.set("redirect", pathname);
+    return NextResponse.redirect(loginUrl);
   }
 
   return response;
