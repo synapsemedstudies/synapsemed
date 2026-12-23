@@ -4,7 +4,10 @@ import { getCurrentUser } from "@/lib/auth";
 import { GlassCard, ReadingSurface } from "@/components/ui/glass";
 
 export default async function LandingPage() {
-  const user = await getCurrentUser();
+  const user = await Promise.race([
+    getCurrentUser().catch(() => null),
+    new Promise<null>((resolve) => setTimeout(() => resolve(null), 2500)),
+  ]);
 
   return (
     <div className="min-h-screen text-[#e2e8f0] relative selection:bg-indigo-500/30 selection:text-white">

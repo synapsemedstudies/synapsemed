@@ -13,7 +13,7 @@ const globalForDb = globalThis as unknown as {
 const maxConnections = process.env.DB_MAX_CONNECTIONS
   ? Number(process.env.DB_MAX_CONNECTIONS)
   : process.env.NODE_ENV === "production"
-  ? 1
+  ? 3
   : 5;
 
 const client =
@@ -21,8 +21,10 @@ const client =
   postgres(connectionString, {
     prepare: false,
     max: maxConnections,
-    idle_timeout: 20,
-    connect_timeout: 10,
+    idle_timeout: 10,
+    connect_timeout: 8,
+    max_lifetime: 300,
+    keep_alive: 30,
   });
 
 globalForDb.conn = client;
