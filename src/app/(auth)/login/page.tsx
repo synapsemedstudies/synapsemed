@@ -1,4 +1,4 @@
-import { GlassCard, ReadingSurface } from "@/components/ui/glass";
+import { GlassCard } from "@/components/ui/glass";
 import { loginAsDemo } from "@/actions/auth";
 import { LoginForm } from "@/components/auth/login-form";
 
@@ -24,9 +24,6 @@ export default function LoginPage({
           <h1 className="font-['Space_Grotesk'] text-3xl font-bold tracking-tight text-white">
             Synapse<span className="text-transparent bg-clip-text bg-gradient-to-r from-sky-400 to-indigo-300">Med</span>
           </h1>
-          <p className="text-slate-400 text-xs font-['Space_Grotesk'] uppercase tracking-widest mt-1">
-            Medical PYQ & Quiz Portal
-          </p>
         </div>
 
         {/* Notifications */}
@@ -85,11 +82,6 @@ export default function LoginPage({
             </div>
           )}
         </GlassCard>
-
-        {/* Security Note */}
-        <ReadingSurface className="mt-4 p-3 text-center text-[11px] text-slate-400 bg-black/40 border-white/5">
-          Role-Based Access Control (RBAC) enforced at Edge Middleware & Server Actions.
-        </ReadingSurface>
       </div>
     </div>
   );

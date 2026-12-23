@@ -130,11 +130,8 @@ export function AdminQuizUploader() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 className="font-['Space_Grotesk'] text-lg font-bold text-white">
-            Excel-to-Quiz Ingestion Pipeline
+            Excel-to-Quiz Upload
           </h2>
-          <p className="text-slate-400 text-xs">
-            Client-side SheetJS validation &amp; single-transaction Drizzle database ingestion.
-          </p>
         </div>
 
         <a

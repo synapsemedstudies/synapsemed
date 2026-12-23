@@ -26,9 +26,6 @@ export function QuizCreatorHub({ subjectsTree }: QuizCreatorHubProps) {
               Create &amp; Publish Quizzes
             </h1>
           </div>
-          <p className="text-slate-400 text-xs mt-0.5">
-            Choose your preferred authoring workflow: interactive Google Forms builder or bulk Excel import.
-          </p>
         </div>
 
         {/* Tab Toggle Buttons */}

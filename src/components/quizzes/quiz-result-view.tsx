@@ -119,10 +119,20 @@ export function QuizResultView({
           </span>
         </div>
 
+        {questions.length === 0 && (
+          <GlassCard className="p-8 text-center text-slate-400 text-xs">
+            Question details are unavailable for this attempt.
+          </GlassCard>
+        )}
+
         {questions.map((q, idx) => {
           const studentChoice = answers[q.id];
           const isCorrect = studentChoice === q.correctOption;
           const isSkipped = !studentChoice;
+          const parsedMarks = parseFloat(q.marks);
+          const parsedNegMarks = parseFloat(q.negativeMarks);
+          const qMarks = Number.isFinite(parsedMarks) ? parsedMarks : 4;
+          const qNegMarks = Number.isFinite(parsedNegMarks) ? Math.max(0, parsedNegMarks) : 1;
 
           return (
             <GlassCard
@@ -152,7 +162,13 @@ export function QuizResultView({
                         : "bg-rose-500/20 text-rose-300"
                     )}
                   >
-                    {isCorrect ? "Correct (+4)" : isSkipped ? "Unanswered (0)" : "Incorrect (-1)"}
+                    {isCorrect
+                      ? `Correct (+${qMarks})`
+                      : isSkipped
+                      ? "Unanswered (0)"
+                      : qNegMarks > 0
+                      ? `Incorrect (-${qNegMarks})`
+                      : "Incorrect (0)"}
                   </span>
                 </div>
 

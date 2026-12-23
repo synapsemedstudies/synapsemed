@@ -163,18 +163,44 @@ export function StudentPYQBrowser({
   }, [questions, typeFilter, searchQuery]);
 
   if (!selectedChapterId) {
+    if (syllabus.length === 0) {
+      return (
+        <div className="flex flex-col gap-6 animate-page-enter">
+          <div className="flex flex-col gap-1.5">
+            <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+              Past Year University Questions
+            </h1>
+          </div>
+          <GlassCard className="p-10 sm:p-12 flex flex-col items-center justify-center text-center gap-3 max-w-2xl mx-auto w-full">
+            <div className="w-14 h-14 rounded-2xl bg-indigo-500/15 border border-indigo-400/25 text-indigo-300 flex items-center justify-center">
+              <span className="material-symbols-outlined text-[30px]">menu_book</span>
+            </div>
+            <h2 className="font-['Space_Grotesk'] text-lg font-bold text-white">
+              No subjects or PYQs published yet
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-400 max-w-md leading-relaxed">
+              Once faculty add subjects and university exam questions, they will appear here organized by chapter.
+            </p>
+            <a
+              href="/dashboard"
+              className="mt-2 px-4 py-2 rounded-xl liquid-glass-subtle hover:border-white/20 text-slate-200 text-xs font-['Space_Grotesk'] font-semibold"
+            >
+              Back to Dashboard
+            </a>
+          </GlassCard>
+        </div>
+      );
+    }
+
     return (
       <div className="flex flex-col gap-6 animate-page-enter">
         {/* Header */}
         <div className="flex flex-col gap-1.5">
-          <span className="w-fit px-2.5 py-0.5 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-300 text-[11px] font-semibold uppercase tracking-wider">
-            MBBS University PYQs
-          </span>
           <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
             Select Subject &amp; Chapter
           </h1>
           <p className="text-slate-400 text-xs sm:text-sm">
-            Choose a subject tab below and pick a chapter to load past university questions and model answers.
+            Choose a subject below and pick a chapter to view past university questions and model answers.
           </p>
         </div>
 

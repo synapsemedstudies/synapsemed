@@ -1,7 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import { getCurrentUser } from "@/lib/auth";
-import { GlassCard, ReadingSurface } from "@/components/ui/glass";
+import { GlassCard } from "@/components/ui/glass";
 
 export default async function LandingPage() {
   const user = await Promise.race([
@@ -63,12 +63,6 @@ export default async function LandingPage() {
 
       {/* Hero Section */}
       <section className="pt-32 pb-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto flex flex-col items-center text-center">
-        {/* Release Pill */}
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full liquid-glass-card border border-indigo-400/30 text-indigo-200 text-xs font-['Space_Grotesk'] font-semibold mb-6 shadow-[0_0_20px_rgba(99,102,241,0.2)]">
-          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-          <span>Medical Exam &amp; Practice Portal Active</span>
-        </div>
-
         {/* Main Headline */}
         <h1 className="font-['Space_Grotesk'] text-4xl sm:text-6xl lg:text-7xl font-extrabold text-white tracking-tight leading-[1.1] max-w-4xl drop-shadow-[0_4px_24px_rgba(0,0,0,0.8)]">
           Master Clinical Medicine.{" "}
@@ -101,7 +95,7 @@ export default async function LandingPage() {
         </div>
 
         {/* Feature Highlights Pills */}
-        <div className="mt-12 grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 max-w-3xl w-full">
+        <div className="mt-12 grid grid-cols-2 gap-3 sm:gap-4 max-w-md w-full">
           <div className="p-3 rounded-xl liquid-glass-subtle text-center">
             <span className="block font-['Space_Grotesk'] text-lg font-bold text-white">University</span>
             <span className="text-[11px] text-slate-400">Past Questions</span>
@@ -109,14 +103,6 @@ export default async function LandingPage() {
           <div className="p-3 rounded-xl liquid-glass-subtle text-center">
             <span className="block font-['Space_Grotesk'] text-lg font-bold text-sky-300">Model Answers</span>
             <span className="text-[11px] text-slate-400">Structured Points</span>
-          </div>
-          <div className="p-3 rounded-xl liquid-glass-subtle text-center">
-            <span className="block font-['Space_Grotesk'] text-lg font-bold text-purple-300">Auto-Save</span>
-            <span className="text-[11px] text-slate-400">Exam Protection</span>
-          </div>
-          <div className="p-3 rounded-xl liquid-glass-subtle text-center">
-            <span className="block font-['Space_Grotesk'] text-lg font-bold text-emerald-300">Edge RBAC</span>
-            <span className="text-[11px] text-slate-400">Strict Separation</span>
           </div>
         </div>
       </section>
@@ -128,7 +114,7 @@ export default async function LandingPage() {
             Built for Serious Medical Education
           </h2>
           <p className="text-slate-400 text-sm mt-2 max-w-xl mx-auto">
-            Everything medical students need to excel in university professional exams without bloated interfaces.
+            Everything medical students need to prepare for university professional exams.
           </p>
         </div>
 
@@ -146,9 +132,6 @@ export default async function LandingPage() {
                 Hierarchical clinical syllabus organized by Subject &rarr; Chapter. Access past university exam long essays (LAQs), short notes (SAQs), and clinical cases with verified model answers.
               </p>
             </div>
-            <div className="mt-6 pt-4 border-t border-white/[0.08]">
-              <span className="text-[11px] font-mono text-indigo-300">High-yield university question bank</span>
-            </div>
           </GlassCard>
 
           {/* Card 2: Timed Quizzes */}
@@ -164,36 +147,8 @@ export default async function LandingPage() {
                 Exam-grade runner with client-side auto-save. If your browser closes or network drops, your answers and timer remain preserved upon reconnecting.
               </p>
             </div>
-            <div className="mt-6 pt-4 border-t border-white/[0.08]">
-              <span className="text-[11px] font-mono text-sky-300">Instant transactional grading</span>
-            </div>
           </GlassCard>
         </div>
-      </section>
-
-      {/* Security Banner */}
-      <section className="py-12 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto">
-        <ReadingSurface className="p-6 sm:p-8 bg-slate-900/90 flex flex-col sm:flex-row items-center justify-between gap-6">
-          <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 flex items-center justify-center shrink-0">
-              <span className="material-symbols-outlined text-[28px]">shield</span>
-            </div>
-            <div>
-              <h3 className="font-['Space_Grotesk'] text-base font-bold text-white">
-                Institutional Role-Based Access Control (RBAC)
-              </h3>
-              <p className="text-xs text-slate-400 mt-0.5">
-                Strict separation between students and faculty accounts enforced at the Next.js edge and PostgreSQL Row-Level Security (RLS).
-              </p>
-            </div>
-          </div>
-          <Link
-            href="/signup"
-            className="px-5 py-2.5 rounded-xl liquid-btn-primary text-white text-xs font-['Space_Grotesk'] font-semibold shrink-0 hover:brightness-110 transition-all"
-          >
-            Get Started Now
-          </Link>
-        </ReadingSurface>
       </section>
 
       {/* Footer */}

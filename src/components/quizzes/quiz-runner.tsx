@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { GlassCard, ReadingSurface } from "@/components/ui/glass";
 import type { Quiz } from "@/db/schema";
 import { submitQuizAttempt, type RunnerQuestion } from "@/actions/attempts";
@@ -70,7 +71,7 @@ export function QuizRunner({ quiz, questions }: QuizRunnerProps) {
 
   // Persist answers & endsAt only when answers or endsAt actually change (not every second!)
   useEffect(() => {
-    if (!isHydrated) return;
+    if (!isHydrated || questions.length === 0) return;
     try {
       localStorage.setItem(
         storageKey,
@@ -79,7 +80,7 @@ export function QuizRunner({ quiz, questions }: QuizRunnerProps) {
     } catch {
       // ignore storage write errors
     }
-  }, [answers, endsAt, storageKey, isHydrated]);
+  }, [answers, endsAt, storageKey, isHydrated, questions.length]);
 
   // Submit attempt callback with automatic retry & safe localStorage preservation
   const handleFinalSubmit = useCallback(async () => {
@@ -130,7 +131,7 @@ export function QuizRunner({ quiz, questions }: QuizRunnerProps) {
 
   // Single drift-free countdown timer (does NOT re-subscribe every second)
   useEffect(() => {
-    if (!isHydrated) return;
+    if (!isHydrated || questions.length === 0) return;
 
     const tick = () => {
       const remaining = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
@@ -144,7 +145,7 @@ export function QuizRunner({ quiz, questions }: QuizRunnerProps) {
     tick();
     const timer = setInterval(tick, 1000);
     return () => clearInterval(timer);
-  }, [endsAt, isHydrated, handleFinalSubmit]);
+  }, [endsAt, isHydrated, questions.length, handleFinalSubmit]);
 
   // Keyboard shortcuts: Left/Right arrows to navigate, A/B/C/D or 1/2/3/4 to select
   useEffect(() => {
@@ -205,6 +206,31 @@ export function QuizRunner({ quiz, questions }: QuizRunnerProps) {
     });
   };
 
+  if (questions.length === 0) {
+    return (
+      <div className="max-w-2xl mx-auto py-12">
+        <GlassCard className="p-10 flex flex-col items-center justify-center text-center gap-3">
+          <div className="w-14 h-14 rounded-2xl bg-sky-500/15 border border-sky-400/25 text-sky-300 flex items-center justify-center">
+            <span className="material-symbols-outlined text-[30px]">quiz</span>
+          </div>
+          <h2 className="font-['Space_Grotesk'] text-lg font-bold text-white">
+            This quiz has no questions yet
+          </h2>
+          <p className="text-xs sm:text-sm text-slate-400 max-w-md leading-relaxed">
+            Faculty haven&apos;t added questions to &ldquo;{quiz.title}&rdquo; yet. Please check back later.
+          </p>
+          <Link
+            href="/dashboard/quizzes"
+            className="mt-2 px-5 py-2 rounded-xl liquid-btn-primary text-white text-xs font-['Space_Grotesk'] font-semibold flex items-center gap-1.5"
+          >
+            <span className="material-symbols-outlined text-[16px]">arrow_back</span>
+            <span>Back to Quizzes</span>
+          </Link>
+        </GlassCard>
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-6 relative max-w-5xl mx-auto pb-16">
       {/* Floating Liquid Glass Countdown Timer Pill & Test Stats Bar */}
@@ -216,22 +242,12 @@ export function QuizRunner({ quiz, questions }: QuizRunnerProps) {
           <span className="hidden sm:inline text-xs text-slate-400 font-mono">
             ({answeredCount}/{questions.length} answered)
           </span>
-          <span
-            className={cn(
-              "hidden md:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10px] font-mono border transition-colors",
-              isOnline
-                ? "bg-emerald-500/10 text-emerald-300 border-emerald-500/20"
-                : "bg-amber-500/15 text-amber-300 border-amber-500/30"
-            )}
-          >
-            <span
-              className={cn(
-                "w-1.5 h-1.5 rounded-full",
-                isOnline ? "bg-emerald-400" : "bg-amber-400 animate-pulse"
-              )}
-            />
-            <span>{isOnline ? "Saved on this device" : "Offline — saved locally"}</span>
-          </span>
+          {!isOnline && (
+            <span className="hidden md:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10px] font-mono border bg-amber-500/15 text-amber-300 border-amber-500/30">
+              <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
+              <span>Offline — saved locally</span>
+            </span>
+          )}
         </div>
 
         <div className="flex items-center gap-2.5 shrink-0">

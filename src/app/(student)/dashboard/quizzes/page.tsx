@@ -18,7 +18,10 @@ interface QuizCardData {
   } | null;
 }
 
-async function getStudentQuizzes(studentId: string): Promise<QuizCardData[]> {
+async function getStudentQuizzes(studentId: string): Promise<{
+  quizzes: QuizCardData[];
+  loadError: boolean;
+}> {
   try {
     const rawQuizzes = await db
       .select()
@@ -27,7 +30,7 @@ async function getStudentQuizzes(studentId: string): Promise<QuizCardData[]> {
       .orderBy(desc(quizzes.createdAt));
 
     if (rawQuizzes.length === 0) {
-      return [];
+      return { quizzes: [], loadError: false };
     }
 
     const quizIds = rawQuizzes.map((q) => q.id);
@@ -71,61 +74,67 @@ async function getStudentQuizzes(studentId: string): Promise<QuizCardData[]> {
       }
     }
 
-    return rawQuizzes.map((q) => {
-      const att = attemptByQuiz.get(q.id);
-      return {
-        id: q.id,
-        title: q.title,
-        durationMinutes: q.durationMinutes,
-        questionCount: questionCountByQuiz.get(q.id) || 0,
-        attempt: att
-          ? {
-              score: att.score,
-              totalMarks: att.totalMarks,
-              timeTakenSeconds: att.timeTakenSeconds,
-            }
-          : null,
-      };
-    });
+    return {
+      quizzes: rawQuizzes.map((q) => {
+        const att = attemptByQuiz.get(q.id);
+        return {
+          id: q.id,
+          title: q.title,
+          durationMinutes: q.durationMinutes,
+          questionCount: questionCountByQuiz.get(q.id) || 0,
+          attempt: att
+            ? {
+                score: att.score,
+                totalMarks: att.totalMarks,
+                timeTakenSeconds: att.timeTakenSeconds,
+              }
+            : null,
+        };
+      }),
+      loadError: false,
+    };
   } catch (err) {
     console.error("Failed to fetch student quizzes:", err);
     if (process.env.NODE_ENV !== "development") {
-      return [];
+      return { quizzes: [], loadError: true };
     }
     // Fallback sample data strictly for local dev when DB is offline
-    return [
-      {
-        id: "sample-quiz-01",
-        title: "Cardiovascular Diagnostics & Murmurs Mastery",
-        durationMinutes: 15,
-        questionCount: 3,
-        attempt: {
-          score: "8.00",
-          totalMarks: "12.00",
-          timeTakenSeconds: 342,
+    return {
+      quizzes: [
+        {
+          id: "sample-quiz-01",
+          title: "Cardiovascular Diagnostics & Murmurs Mastery",
+          durationMinutes: 15,
+          questionCount: 3,
+          attempt: {
+            score: "8.00",
+            totalMarks: "12.00",
+            timeTakenSeconds: 342,
+          },
         },
-      },
-      {
-        id: "sample-quiz-02",
-        title: "Heart Failure with Reduced Ejection Fraction (GDMT)",
-        durationMinutes: 20,
-        questionCount: 4,
-        attempt: null,
-      },
-      {
-        id: "sample-quiz-03",
-        title: "Glomerulonephritis: Nephrotic vs Nephritic Syndromes",
-        durationMinutes: 15,
-        questionCount: 3,
-        attempt: null,
-      },
-    ];
+        {
+          id: "sample-quiz-02",
+          title: "Heart Failure with Reduced Ejection Fraction (GDMT)",
+          durationMinutes: 20,
+          questionCount: 4,
+          attempt: null,
+        },
+        {
+          id: "sample-quiz-03",
+          title: "Glomerulonephritis: Nephrotic vs Nephritic Syndromes",
+          durationMinutes: 15,
+          questionCount: 3,
+          attempt: null,
+        },
+      ],
+      loadError: false,
+    };
   }
 }
 
 export default async function QuizzesPage() {
   const student = await requireStudent();
-  const quizList = await getStudentQuizzes(student.id);
+  const { quizzes: quizList, loadError } = await getStudentQuizzes(student.id);
 
   return (
     <main className="w-full min-h-[calc(100vh-4rem)] px-4 sm:px-8 pb-20">
@@ -141,7 +150,63 @@ export default async function QuizzesPage() {
           </div>
         </div>
 
+        {/* Error State Banner */}
+        {loadError && (
+          <GlassCard className="p-6 border border-rose-500/30 bg-rose-500/10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="flex items-start gap-3">
+              <span className="material-symbols-outlined text-rose-400 text-[24px] shrink-0">
+                cloud_off
+              </span>
+              <div>
+                <h2 className="font-['Space_Grotesk'] font-bold text-white text-sm">
+                  Unable to load quizzes right now
+                </h2>
+                <p className="text-xs text-rose-200/80 mt-0.5">
+                  We couldn&apos;t connect to the quiz server. Please refresh the page in a moment.
+                </p>
+              </div>
+            </div>
+            <Link
+              href="/dashboard/quizzes"
+              className="px-4 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/30 text-white text-xs font-semibold shrink-0"
+            >
+              Retry
+            </Link>
+          </GlassCard>
+        )}
+
+        {/* Empty State */}
+        {!loadError && quizList.length === 0 && (
+          <GlassCard className="p-10 sm:p-12 flex flex-col items-center justify-center text-center gap-3 max-w-2xl mx-auto w-full">
+            <div className="w-14 h-14 rounded-2xl bg-sky-500/15 border border-sky-400/25 text-sky-300 flex items-center justify-center">
+              <span className="material-symbols-outlined text-[30px]">quiz</span>
+            </div>
+            <h2 className="font-['Space_Grotesk'] text-lg font-bold text-white">
+              No quizzes published yet
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-400 max-w-md leading-relaxed">
+              There are no timed quizzes available right now. Once faculty publish quizzes for your batch, they will appear here.
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-3 mt-2">
+              <Link
+                href="/dashboard/pyq"
+                className="px-4 py-2 rounded-xl liquid-btn-primary text-white text-xs font-['Space_Grotesk'] font-semibold flex items-center gap-1.5"
+              >
+                <span className="material-symbols-outlined text-[16px]">history_edu</span>
+                <span>Browse PYQ Bank</span>
+              </Link>
+              <Link
+                href="/dashboard"
+                className="px-4 py-2 rounded-xl liquid-glass-subtle hover:border-white/20 text-slate-200 text-xs font-['Space_Grotesk'] font-semibold"
+              >
+                Back to Dashboard
+              </Link>
+            </div>
+          </GlassCard>
+        )}
+
         {/* Quiz Grid Cards */}
+        {!loadError && quizList.length > 0 && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {quizList.map((quiz) => {
             const hasAttempt = !!quiz.attempt;
@@ -223,6 +288,7 @@ export default async function QuizzesPage() {
             );
           })}
         </div>
+        )}
       </div>
     </main>
   );

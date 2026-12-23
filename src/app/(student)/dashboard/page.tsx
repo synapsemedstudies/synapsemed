@@ -11,6 +11,7 @@ export default async function StudentDashboardPage() {
 
   let pyqCount = 0;
   let quizCount = 0;
+  let metricsError = false;
 
   try {
     const [[pc], [qc]] = await Promise.all([
@@ -24,6 +25,7 @@ export default async function StudentDashboardPage() {
     quizCount = qc?.val || 0;
   } catch (err) {
     console.error("Error fetching student metrics:", err);
+    metricsError = true;
   }
 
   return (
@@ -56,6 +58,16 @@ export default async function StudentDashboardPage() {
         </div>
       </div>
 
+      {/* Metrics Error Notice */}
+      {metricsError && (
+        <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs flex items-center gap-2">
+          <span className="material-symbols-outlined text-[18px] text-amber-400 shrink-0">
+            warning
+          </span>
+          <span>Live question and quiz counts couldn&apos;t be loaded. Refresh to try again.</span>
+        </div>
+      )}
+
       {/* Core Academic Modules */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Hub 1: Medical College PYQ Bank */}
@@ -66,7 +78,7 @@ export default async function StudentDashboardPage() {
                 <span className="material-symbols-outlined text-[26px]">history_edu</span>
               </div>
               <span className="px-2.5 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-300 text-xs font-['Space_Grotesk'] font-bold">
-                {pyqCount > 0 ? `${pyqCount} Questions` : "Catalog Active"}
+                {pyqCount > 0 ? `${pyqCount} Questions` : "No Questions Yet"}
               </span>
             </div>
             <h3 className="font-['Space_Grotesk'] text-xl font-bold text-white mb-2 group-hover:text-indigo-200 transition-colors">

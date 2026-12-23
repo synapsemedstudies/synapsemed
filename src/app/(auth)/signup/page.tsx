@@ -1,4 +1,4 @@
-import { GlassCard, ReadingSurface } from "@/components/ui/glass";
+import { GlassCard } from "@/components/ui/glass";
 import { SignupForm } from "@/components/auth/signup-form";
 
 export default function SignupPage() {
@@ -17,9 +17,6 @@ export default function SignupPage() {
           <h1 className="font-['Space_Grotesk'] text-3xl font-bold tracking-tight text-white">
             Student <span className="text-transparent bg-clip-text bg-gradient-to-r from-sky-400 to-indigo-300">Registration</span>
           </h1>
-          <p className="text-slate-400 text-xs font-['Space_Grotesk'] uppercase tracking-widest mt-1">
-            Join SynapseMed Learning Portal
-          </p>
         </div>
 
         {/* Liquid Glass Signup Shell */}
@@ -33,11 +30,6 @@ export default function SignupPage() {
 
           <SignupForm />
         </GlassCard>
-
-        {/* Security Note */}
-        <ReadingSurface className="mt-4 p-3 text-center text-[11px] text-slate-400 bg-black/40 border-white/5">
-          Student accounts have personal quiz progress tracking and instant performance analytics.
-        </ReadingSurface>
       </div>
     </div>
   );

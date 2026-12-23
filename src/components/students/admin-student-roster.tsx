@@ -17,6 +17,7 @@ export function AdminStudentRoster({ initialRoster }: AdminStudentRosterProps) {
   const [parsedNewStudents, setParsedNewStudents] = useState<NewStudentRow[]>([]);
   const [importing, setImporting] = useState(false);
   const [importResult, setImportResult] = useState<string | null>(null);
+  const [importError, setImportError] = useState<string | null>(null);
 
   // Search filter
   const filteredRoster = useMemo(() => {
@@ -95,8 +96,10 @@ export function AdminStudentRoster({ initialRoster }: AdminStudentRosterProps) {
 
       setParsedNewStudents(parsed);
       setImportResult(null);
+      setImportError(parsed.length === 0 ? "No valid student rows (with email) found in this file." : null);
     } catch {
-      alert("Failed to parse student roster spreadsheet");
+      setParsedNewStudents([]);
+      setImportError("Failed to parse student roster spreadsheet. Please upload a valid .xlsx file.");
     }
   };
 
@@ -105,6 +108,7 @@ export function AdminStudentRoster({ initialRoster }: AdminStudentRosterProps) {
     if (parsedNewStudents.length === 0) return;
 
     setImporting(true);
+    setImportError(null);
     const res = await importStudentRoster(parsedNewStudents);
     setImporting(false);
 
@@ -128,6 +132,8 @@ export function AdminStudentRoster({ initialRoster }: AdminStudentRosterProps) {
 
       setRoster((prev) => [...added, ...prev]);
       setParsedNewStudents([]);
+    } else {
+      setImportError(res.error || "Failed to import student accounts. Please try again.");
     }
   };
 
@@ -140,7 +146,7 @@ export function AdminStudentRoster({ initialRoster }: AdminStudentRosterProps) {
             Student Roster &amp; Cohort Analytics
           </h1>
           <p className="text-slate-400 text-xs sm:text-sm mt-1">
-            Bulk provision up to 1,000 student accounts and export cohort performance reports.
+            Manage enrolled students.
           </p>
         </div>
 
@@ -161,6 +167,7 @@ export function AdminStudentRoster({ initialRoster }: AdminStudentRosterProps) {
             onClick={() => {
               setParsedNewStudents([]);
               setImportResult(null);
+              setImportError(null);
               setImportModalOpen(true);
             }}
             className="px-4 py-2 rounded-xl liquid-btn-primary text-white text-xs font-['Space_Grotesk'] font-bold uppercase tracking-wider flex items-center gap-1.5 shadow-[0_4px_16px_rgba(99,102,241,0.3)]"
@@ -214,7 +221,37 @@ export function AdminStudentRoster({ initialRoster }: AdminStudentRosterProps) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5 text-slate-300">
-                {filteredRoster.map((student) => (
+                {filteredRoster.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="p-8 text-center">
+                      {roster.length === 0 ? (
+                        <div className="flex flex-col items-center gap-2 text-slate-400">
+                          <span className="material-symbols-outlined text-[28px] text-slate-500">
+                            group_off
+                          </span>
+                          <p className="text-sm font-semibold text-white">No students enrolled yet</p>
+                          <p className="text-xs text-slate-400 max-w-sm">
+                            Use &ldquo;Bulk Import (.xlsx)&rdquo; above to add students to the directory.
+                          </p>
+                        </div>
+                      ) : (
+                        <div className="flex flex-col items-center gap-2 text-slate-400">
+                          <p className="text-sm font-semibold text-white">
+                            No students match &ldquo;{searchQuery}&rdquo;
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => setSearchQuery("")}
+                            className="text-xs text-sky-300 hover:underline font-semibold"
+                          >
+                            Clear search
+                          </button>
+                        </div>
+                      )}
+                    </td>
+                  </tr>
+                ) : (
+                  filteredRoster.map((student) => (
                   <tr
                     key={student.id}
                     className="hover:bg-white/[0.02] transition-colors"
@@ -248,7 +285,8 @@ export function AdminStudentRoster({ initialRoster }: AdminStudentRosterProps) {
                       </span>
                     </td>
                   </tr>
-                ))}
+                  ))
+                )}
               </tbody>
             </table>
           </div>
@@ -307,10 +345,13 @@ export function AdminStudentRoster({ initialRoster }: AdminStudentRosterProps) {
               <h4 className="font-['Space_Grotesk'] text-sm font-bold text-white mb-0.5">
                 Drop your student roster .xlsx file here
               </h4>
-              <p className="text-[11px] text-slate-400">
-                SheetJS will parse and validate student records instantly.
-              </p>
             </div>
+
+            {importError && (
+              <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-200 text-xs font-medium">
+                {importError}
+              </div>
+            )}
 
             {/* Parsed Preview */}
             {parsedNewStudents.length > 0 && (

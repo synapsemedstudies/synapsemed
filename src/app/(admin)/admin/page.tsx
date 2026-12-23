@@ -10,6 +10,7 @@ export default async function AdminDashboardPage() {
   let studentCount = 0;
   let pyqCount = 0;
   let quizCount = 0;
+  let metricsError = false;
 
   try {
     const [[sc], [pc], [qc]] = await Promise.all([
@@ -28,6 +29,7 @@ export default async function AdminDashboardPage() {
     quizCount = qc?.val || 0;
   } catch (err) {
     console.error("Error fetching admin metrics:", err);
+    metricsError = true;
   }
 
   return (
@@ -39,7 +41,7 @@ export default async function AdminDashboardPage() {
             Faculty Admin Console
           </h1>
           <p className="text-slate-400 text-xs sm:text-sm mt-1">
-            Manage medical university PYQs, ingest Excel questions &amp; quizzes, and monitor enrolled students.
+            Manage PYQs, quizzes, and enrolled students.
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -59,6 +61,16 @@ export default async function AdminDashboardPage() {
           </Link>
         </div>
       </div>
+
+      {/* Metrics Error Notice */}
+      {metricsError && (
+        <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs flex items-center gap-2">
+          <span className="material-symbols-outlined text-[18px] text-amber-400 shrink-0">
+            warning
+          </span>
+          <span>Live dashboard counts couldn&apos;t be loaded from the database. Refresh to try again.</span>
+        </div>
+      )}
 
       {/* Real Functional Stat Cards (No Fake Metrics or Capacity Up-Arrows) */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
