@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { GlassCard, ReadingSurface } from "@/components/ui/glass";
 import {
   validateQuizRows,
@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import Link from "next/link";
 
 export function AdminQuizUploader() {
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [quizTitle, setQuizTitle] = useState("");
   const [durationMinutes, setDurationMinutes] = useState(15);
   const [parsedRows, setParsedRows] = useState<QuizRow[]>([]);
@@ -109,6 +110,9 @@ export function AdminQuizUploader() {
       setParsedRows([]);
       setFileName(null);
       setQuizTitle("");
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
     } else {
       setPublishResult({
         success: false,
@@ -183,6 +187,7 @@ export function AdminQuizUploader() {
             className="p-8 border-2 border-dashed border-white/20 hover:border-indigo-400/60 transition-all text-center relative group"
           >
             <input
+              ref={fileInputRef}
               type="file"
               accept=".xlsx, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
               onChange={onFileChange}

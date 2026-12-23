@@ -96,24 +96,27 @@ export function InteractiveQuizBuilder({ subjectsTree = [] }: InteractiveQuizBui
     }
   }, []);
 
-  // Save draft whenever form values change
+  // Debounce draft persistence so typing stays smooth on mobile/budget devices
   useEffect(() => {
-    try {
-      const draft = {
-        title,
-        durationMinutes,
-        batchId,
-        selectedSubjectId,
-        selectedChapterId,
-        defaultMarks,
-        defaultNegativeMarks,
-        questions,
-      };
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(draft));
-      setLastSaved(new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
-    } catch {
-      // ignore storage quota error
-    }
+    const timer = setTimeout(() => {
+      try {
+        const draft = {
+          title,
+          durationMinutes,
+          batchId,
+          selectedSubjectId,
+          selectedChapterId,
+          defaultMarks,
+          defaultNegativeMarks,
+          questions,
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(draft));
+        setLastSaved(new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
+      } catch {
+        // ignore storage quota error
+      }
+    }, 400);
+    return () => clearTimeout(timer);
   }, [title, durationMinutes, batchId, selectedSubjectId, selectedChapterId, defaultMarks, defaultNegativeMarks, questions]);
 
   const clearDraft = () => {
@@ -288,8 +291,11 @@ export function InteractiveQuizBuilder({ subjectsTree = [] }: InteractiveQuizBui
         option_c: q.option_c.trim(),
         option_d: q.option_d.trim(),
         correct_option: q.correct_option as "A" | "B" | "C" | "D",
-        marks: Number(q.marks) || 4,
-        negative_marks: Number(q.negative_marks) || 1,
+        marks: Number.isFinite(Number(q.marks)) && Number(q.marks) > 0 ? Number(q.marks) : 4,
+        negative_marks:
+          Number.isFinite(Number(q.negative_marks)) && Number(q.negative_marks) >= 0
+            ? Number(q.negative_marks)
+            : 1,
         chapter_slug: q.chapter_slug?.trim() || resolvedChapterSlug || null,
         explanation: q.explanation?.trim() || null,
       })),

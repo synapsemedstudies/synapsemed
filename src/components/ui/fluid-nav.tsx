@@ -32,10 +32,17 @@ export function FluidNav({ items, className }: FluidNavProps) {
     opacity: 0,
   });
 
-  // Reset optimistic state whenever the actual pathname changes
+  // Reset optimistic state whenever pathname changes, or after a safety timeout
+  // so a failed/aborted/redirected navigation never leaves the pill stuck.
   useEffect(() => {
     setOptimisticHref(null);
   }, [pathname]);
+
+  useEffect(() => {
+    if (!optimisticHref) return;
+    const timer = setTimeout(() => setOptimisticHref(null), 4000);
+    return () => clearTimeout(timer);
+  }, [optimisticHref]);
 
   const updatePill = useCallback(() => {
     if (!containerRef.current) return;
@@ -114,7 +121,11 @@ export function FluidNav({ items, className }: FluidNavProps) {
             href={item.href}
             prefetch={true}
             data-nav-item="true"
-            onClick={() => setOptimisticHref(item.href)}
+            onClick={() => {
+              if (item.href !== pathname) {
+                setOptimisticHref(item.href);
+              }
+            }}
             className={cn(
               "relative z-10 px-4 py-1.5 text-xs font-['Space_Grotesk'] font-semibold rounded-full transition-all duration-200 active:scale-95 flex items-center gap-1.5",
               isActive

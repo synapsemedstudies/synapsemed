@@ -76,7 +76,10 @@ export async function createQuizFromExcel(input: CreateQuizInput) {
         explanation: r.explanation,
       }));
 
-      await tx.insert(quizQuestions).values(questionInserts);
+      const CHUNK_SIZE = 100;
+      for (let i = 0; i < questionInserts.length; i += CHUNK_SIZE) {
+        await tx.insert(quizQuestions).values(questionInserts.slice(i, i + CHUNK_SIZE));
+      }
 
       return insertedQuiz.id;
     });
@@ -84,6 +87,7 @@ export async function createQuizFromExcel(input: CreateQuizInput) {
     revalidatePath("/admin");
     revalidatePath("/admin/quizzes/new");
     revalidatePath("/dashboard/quizzes");
+    revalidatePath("/dashboard");
 
     return {
       success: true,
@@ -142,7 +146,10 @@ export async function createInteractiveQuiz(input: ManualQuiz) {
         explanation: q.explanation || null,
       }));
 
-      await tx.insert(quizQuestions).values(questionInserts);
+      const CHUNK_SIZE = 100;
+      for (let i = 0; i < questionInserts.length; i += CHUNK_SIZE) {
+        await tx.insert(quizQuestions).values(questionInserts.slice(i, i + CHUNK_SIZE));
+      }
 
       return insertedQuiz.id;
     });
@@ -150,6 +157,7 @@ export async function createInteractiveQuiz(input: ManualQuiz) {
     revalidatePath("/admin");
     revalidatePath("/admin/quizzes/new");
     revalidatePath("/dashboard/quizzes");
+    revalidatePath("/dashboard");
 
     return {
       success: true,
@@ -192,8 +200,12 @@ export async function getAdminQuizzes(): Promise<
       ...q,
       questionCount: counts.get(q.id) || 0,
     }));
-  } catch {
-    // Fallback sample data if DB is offline
+  } catch (err) {
+    console.error("Failed to fetch admin quizzes:", err);
+    if (process.env.NODE_ENV !== "development") {
+      return [];
+    }
+    // Fallback sample data strictly for local dev when DB is offline
     return [
       {
         id: "sample-quiz-01",

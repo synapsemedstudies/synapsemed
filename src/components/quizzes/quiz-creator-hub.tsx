@@ -63,12 +63,13 @@ export function QuizCreatorHub({ subjectsTree }: QuizCreatorHubProps) {
         </div>
       </div>
 
-      {/* Render Active View */}
-      {activeTab === "form" ? (
+      {/* Keep both tabs mounted so switching tabs preserves uploaded Excel state & form draft */}
+      <div className={activeTab === "form" ? "block" : "hidden"}>
         <InteractiveQuizBuilder subjectsTree={subjectsTree} />
-      ) : (
+      </div>
+      <div className={activeTab === "excel" ? "block" : "hidden"}>
         <AdminQuizUploader />
-      )}
+      </div>
     </div>
   );
 }

@@ -87,8 +87,12 @@ async function getStudentQuizzes(studentId: string): Promise<QuizCardData[]> {
           : null,
       };
     });
-  } catch {
-    // Fallback sample data if DB is offline
+  } catch (err) {
+    console.error("Failed to fetch student quizzes:", err);
+    if (process.env.NODE_ENV !== "development") {
+      return [];
+    }
+    // Fallback sample data strictly for local dev when DB is offline
     return [
       {
         id: "sample-quiz-01",

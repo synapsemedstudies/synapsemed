@@ -24,6 +24,12 @@ export function MobileBottomNav({ items }: MobileBottomNavProps) {
     setOptimisticHref(null);
   }, [pathname]);
 
+  React.useEffect(() => {
+    if (!optimisticHref) return;
+    const timer = setTimeout(() => setOptimisticHref(null), 4000);
+    return () => clearTimeout(timer);
+  }, [optimisticHref]);
+
   return (
     <nav
       aria-label="Mobile Navigation"
@@ -41,7 +47,11 @@ export function MobileBottomNav({ items }: MobileBottomNavProps) {
             key={item.href}
             href={item.href}
             prefetch={true}
-            onClick={() => setOptimisticHref(item.href)}
+            onClick={() => {
+              if (item.href !== pathname) {
+                setOptimisticHref(item.href);
+              }
+            }}
             className={cn(
               "flex flex-col items-center justify-center flex-1 py-1 px-1 rounded-xl transition-all duration-200 active:scale-95",
               isActive

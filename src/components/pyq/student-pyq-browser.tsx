@@ -4,7 +4,6 @@ import React, { useState, useMemo, useEffect, useRef } from "react";
 import { GlassCard, ReadingSurface } from "@/components/ui/glass";
 import { FormattedContent } from "@/components/ui/formatted-content";
 import type { SubjectWithPYQChapters } from "@/actions/pyq";
-import { getChapterPYQs } from "@/actions/pyq";
 import type { PYQQuestion } from "@/db/schema";
 
 interface StudentPYQBrowserProps {
@@ -48,15 +47,23 @@ export function StudentPYQBrowser({
     () => new Set(initialQuestions.length > 0 ? [initialQuestions[0].id] : [])
   );
   const initialRenderRef = useRef(true);
+  const cacheRef = useRef<Map<string, PYQQuestion[]>>(
+    new Map(
+      initialChapterId && initialQuestions.length > 0
+        ? [[initialChapterId, initialQuestions]]
+        : []
+    )
+  );
 
   // Active Subject & Chapter
   const activeSubject = syllabus.find((s) => s.id === selectedSubjectId);
   const activeChapter = activeSubject?.chapters.find((c) => c.id === selectedChapterId);
 
-  // Load questions when selected chapter changes (skips initial render if SSR provided)
+  // Load questions when selected chapter changes using abortable GET + client cache
   useEffect(() => {
     if (!selectedChapterId) {
       setQuestions([]);
+      setLoading(false);
       return;
     }
 
@@ -70,35 +77,55 @@ export function StudentPYQBrowser({
     }
     initialRenderRef.current = false;
 
+    if (cacheRef.current.has(selectedChapterId)) {
+      const cached = cacheRef.current.get(selectedChapterId) || [];
+      setQuestions(cached);
+      setFetchError(null);
+      setLoading(false);
+      setExpandedIds(new Set(cached.length > 0 ? [cached[0].id] : []));
+      return;
+    }
+
+    const controller = new AbortController();
     let isMounted = true;
     setLoading(true);
     setFetchError(null);
 
-    getChapterPYQs(selectedChapterId)
+    fetch(`/api/pyq?chapterId=${encodeURIComponent(selectedChapterId)}`, {
+      signal: controller.signal,
+    })
+      .then(async (res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = (await res.json()) as { questions?: PYQQuestion[] };
+        return json.questions || [];
+      })
       .then((data) => {
+        cacheRef.current.set(selectedChapterId, data);
         if (isMounted) {
           setQuestions(data);
-          if (data.length > 0) {
-            setExpandedIds(new Set([data[0].id]));
-          } else {
-            setExpandedIds(new Set());
-          }
+          setExpandedIds(new Set(data.length > 0 ? [data[0].id] : []));
         }
       })
       .catch((err) => {
+        if ((err as { name?: string })?.name === "AbortError") {
+          return;
+        }
         console.error("Failed to load questions:", err);
         if (isMounted) {
           setFetchError("Unable to load questions for this chapter. Please retry.");
         }
       })
       .finally(() => {
-        if (isMounted) setLoading(false);
+        if (isMounted && !controller.signal.aborted) {
+          setLoading(false);
+        }
       });
 
-  return () => {
-    isMounted = false;
-  };
-}, [selectedChapterId, initialChapterId, initialQuestions.length]);
+    return () => {
+      isMounted = false;
+      controller.abort();
+    };
+  }, [selectedChapterId, initialChapterId, initialQuestions.length]);
 
   // Toggle expand/collapse
   const toggleExpand = (id: string) => {
@@ -460,8 +487,16 @@ export function StudentPYQBrowser({
                 onClick={() => {
                   setLoading(true);
                   setFetchError(null);
-                  getChapterPYQs(selectedChapterId)
-                    .then((data) => setQuestions(data))
+                  fetch(`/api/pyq?chapterId=${encodeURIComponent(selectedChapterId)}`)
+                    .then(async (res) => {
+                      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                      const json = (await res.json()) as { questions?: PYQQuestion[] };
+                      return json.questions || [];
+                    })
+                    .then((data) => {
+                      cacheRef.current.set(selectedChapterId, data);
+                      setQuestions(data);
+                    })
                     .catch(() => setFetchError("Unable to load questions for this chapter. Please retry."))
                     .finally(() => setLoading(false));
                 }}

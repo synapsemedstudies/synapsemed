@@ -56,7 +56,7 @@ export function QuizRunner({ quiz, questions }: QuizRunnerProps) {
         if (parsed.answers && typeof parsed.answers === "object") {
           setAnswers(parsed.answers);
         }
-        if (typeof parsed.endsAt === "number" && parsed.endsAt > Date.now()) {
+        if (typeof parsed.endsAt === "number") {
           setEndsAt(parsed.endsAt);
           setTimeLeft(Math.max(0, Math.ceil((parsed.endsAt - Date.now()) / 1000)));
         }
