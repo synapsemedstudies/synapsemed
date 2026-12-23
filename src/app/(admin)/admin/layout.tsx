@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 const ADMIN_NAV_ITEMS = [
   { label: "Dashboard", href: "/admin", icon: "space_dashboard" },
   { label: "PYQ Bank", href: "/admin/pyq", icon: "history_edu" },
-  { label: "Quiz Builder", href: "/admin/quizzes/new", icon: "assignment" },
+  { label: "Quizzes", href: "/admin/quizzes", icon: "assignment" },
   { label: "Students", href: "/admin/students", icon: "group" },
 ];
 

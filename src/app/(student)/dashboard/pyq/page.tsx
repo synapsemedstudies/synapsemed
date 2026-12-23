@@ -11,8 +11,14 @@ export default async function StudentPYQPage({
   await requireStudent();
   const syllabus = await getPYQSyllabusTree();
 
-  // Only pre-load questions if a specific chapter is requested via URL
-  const initialChapterId = searchParams.chapter;
+  // Pre-load questions if a specific chapter ID or slug is requested via URL
+  const requestedChapter = searchParams.chapter;
+  const matchedChapter = requestedChapter
+    ? syllabus
+        .flatMap((s) => s.chapters)
+        .find((c) => c.id === requestedChapter || c.slug === requestedChapter)
+    : undefined;
+  const initialChapterId = matchedChapter?.id;
   const initialQuestions = initialChapterId
     ? await getChapterPYQs(initialChapterId)
     : [];

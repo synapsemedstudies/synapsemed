@@ -65,7 +65,7 @@ export function QuizCreatorHub({ subjectsTree }: QuizCreatorHubProps) {
         <InteractiveQuizBuilder subjectsTree={subjectsTree} />
       </div>
       <div className={activeTab === "excel" ? "block" : "hidden"}>
-        <AdminQuizUploader />
+        <AdminQuizUploader subjectsTree={subjectsTree} />
       </div>
     </div>
   );

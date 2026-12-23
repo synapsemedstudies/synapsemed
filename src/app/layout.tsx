@@ -4,7 +4,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "SynapseMed — Medical PYQ & Quiz Portal",
-  description: "Peer-reviewed clinical summaries, core diagnostic frameworks, and pharmacotherapy guidelines for medical students.",
+  description: "Medical college previous year university questions (PYQs) with structured model answers and timed MCQ quizzes.",
 };
 
 export default function RootLayout({

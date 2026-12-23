@@ -129,6 +129,19 @@ export function QuizRunner({ quiz, questions }: QuizRunnerProps) {
     }
   }, [isSubmitting, quiz.durationMinutes, quiz.id, storageKey, router]);
 
+  // Warn before accidentally closing/refreshing tab while quiz is active
+  useEffect(() => {
+    if (!isHydrated || questions.length === 0 || isSubmitting || hasAutoSubmittedRef.current) {
+      return;
+    }
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [isHydrated, questions.length, isSubmitting]);
+
   // Single drift-free countdown timer (does NOT re-subscribe every second)
   useEffect(() => {
     if (!isHydrated || questions.length === 0) return;

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { GlassCard, ReadingSurface } from "@/components/ui/glass";
 import {
   validateQuizRows,
@@ -8,13 +8,22 @@ import {
   type RowValidationError,
 } from "@/lib/validators/quiz";
 import { createQuizFromExcel } from "@/actions/quizzes";
+import type { SubjectWithChapters } from "@/actions/pyq";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 
-export function AdminQuizUploader() {
+interface AdminQuizUploaderProps {
+  subjectsTree?: SubjectWithChapters[];
+}
+
+export function AdminQuizUploader({ subjectsTree = [] }: AdminQuizUploaderProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [quizTitle, setQuizTitle] = useState("");
   const [durationMinutes, setDurationMinutes] = useState(15);
+  const [batchId, setBatchId] = useState("batch-2025");
+  const [selectedSubjectId, setSelectedSubjectId] = useState("");
+  const [selectedChapterId, setSelectedChapterId] = useState("");
+  const [isPublished, setIsPublished] = useState(true);
   const [parsedRows, setParsedRows] = useState<QuizRow[]>([]);
   const [validationErrors, setValidationErrors] = useState<RowValidationError[]>([]);
   const [fileName, setFileName] = useState<string | null>(null);
@@ -23,6 +32,11 @@ export function AdminQuizUploader() {
     success: boolean;
     message: string;
   } | null>(null);
+
+  const availableChapters = useMemo(() => {
+    if (!selectedSubjectId) return [];
+    return subjectsTree.find((s) => s.id === selectedSubjectId)?.chapters || [];
+  }, [selectedSubjectId, subjectsTree]);
 
   // Parse dropped or selected .xlsx file
   const handleFile = async (file: File) => {
@@ -95,8 +109,11 @@ export function AdminQuizUploader() {
 
     const res = await createQuizFromExcel({
       title: quizTitle.trim(),
+      subjectId: selectedSubjectId || null,
+      chapterId: selectedChapterId || null,
+      batchId: batchId.trim() || "batch-2025",
       durationMinutes,
-      isPublished: true,
+      isPublished,
       rows: parsedRows,
     });
 
@@ -105,11 +122,13 @@ export function AdminQuizUploader() {
     if (res.success) {
       setPublishResult({
         success: true,
-        message: `Quiz "${quizTitle}" published successfully with ${res.totalQuestions} questions!`,
+        message: `Quiz "${quizTitle}" ${isPublished ? "published live" : "saved as draft"} with ${res.totalQuestions} questions!`,
       });
       setParsedRows([]);
       setFileName(null);
       setQuizTitle("");
+      setSelectedSubjectId("");
+      setSelectedChapterId("");
       if (fileInputRef.current) {
         fileInputRef.current.value = "";
       }
@@ -165,10 +184,10 @@ export function AdminQuizUploader() {
 
           {publishResult.success && (
             <Link
-              href="/dashboard/quizzes"
-              className="px-3 py-1 rounded-lg bg-emerald-400/20 text-emerald-200 text-xs font-semibold hover:bg-emerald-400/30 transition-colors"
+              href="/admin/quizzes"
+              className="px-3 py-1 rounded-lg bg-emerald-400/20 text-emerald-200 text-xs font-semibold hover:bg-emerald-400/30 transition-colors shrink-0"
             >
-              View in Quiz Center &rarr;
+              View in Quizzes Manager &rarr;
             </Link>
           )}
         </div>
@@ -269,19 +288,86 @@ export function AdminQuizUploader() {
                 />
               </div>
 
-              <div>
-                <label className="block text-xs font-['Space_Grotesk'] font-semibold text-slate-300 mb-1">
-                  Duration (Minutes)
-                </label>
-                <input
-                  type="number"
-                  min="1"
-                  max="180"
-                  value={durationMinutes}
-                  onChange={(e) => setDurationMinutes(Number(e.target.value))}
-                  className="w-full h-10 px-3.5 rounded-xl bg-white/[0.04] border border-white/[0.1] text-white text-xs focus:outline-none focus:border-indigo-400/70"
-                />
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-['Space_Grotesk'] font-semibold text-slate-300 mb-1">
+                    Duration (Minutes)
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    max="180"
+                    value={durationMinutes}
+                    onChange={(e) => setDurationMinutes(Number(e.target.value))}
+                    className="w-full h-10 px-3.5 rounded-xl bg-white/[0.04] border border-white/[0.1] text-white text-xs focus:outline-none focus:border-indigo-400/70"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-['Space_Grotesk'] font-semibold text-slate-300 mb-1">
+                    Batch ID
+                  </label>
+                  <input
+                    type="text"
+                    value={batchId}
+                    onChange={(e) => setBatchId(e.target.value)}
+                    placeholder="batch-2025"
+                    className="w-full h-10 px-3.5 rounded-xl bg-white/[0.04] border border-white/[0.1] text-white text-xs font-mono focus:outline-none focus:border-indigo-400/70"
+                  />
+                </div>
               </div>
+
+              {subjectsTree.length > 0 && (
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-['Space_Grotesk'] font-semibold text-slate-300 mb-1">
+                      Subject (Optional)
+                    </label>
+                    <select
+                      value={selectedSubjectId}
+                      onChange={(e) => {
+                        setSelectedSubjectId(e.target.value);
+                        setSelectedChapterId("");
+                      }}
+                      className="w-full h-10 px-2.5 rounded-xl bg-[#0c0e1a] border border-white/[0.1] text-white text-xs focus:outline-none focus:border-indigo-400/70"
+                    >
+                      <option value="">None</option>
+                      {subjectsTree.map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.title}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-['Space_Grotesk'] font-semibold text-slate-300 mb-1">
+                      Chapter (Optional)
+                    </label>
+                    <select
+                      value={selectedChapterId}
+                      disabled={!selectedSubjectId}
+                      onChange={(e) => setSelectedChapterId(e.target.value)}
+                      className="w-full h-10 px-2.5 rounded-xl bg-[#0c0e1a] border border-white/[0.1] text-white text-xs focus:outline-none focus:border-indigo-400/70 disabled:opacity-40"
+                    >
+                      <option value="">None</option>
+                      {availableChapters.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.title}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              )}
+
+              <label className="flex items-center gap-2 text-xs text-slate-200 cursor-pointer pt-1">
+                <input
+                  type="checkbox"
+                  checked={isPublished}
+                  onChange={(e) => setIsPublished(e.target.checked)}
+                  className="rounded border-white/20 bg-white/10"
+                />
+                <span>Publish live immediately (uncheck to save as Draft)</span>
+              </label>
 
               {/* Status summary pill */}
               <div className="p-3 rounded-xl bg-white/[0.02] border border-white/[0.06] flex items-center justify-between text-xs mt-1">
@@ -312,7 +398,13 @@ export function AdminQuizUploader() {
                 <span className="material-symbols-outlined text-[18px]">
                   {isPublishing ? "hourglass_top" : "publish"}
                 </span>
-                <span>{isPublishing ? "Publishing Transaction..." : "Publish Quiz to Cohort"}</span>
+                <span>
+                  {isPublishing
+                    ? "Saving..."
+                    : isPublished
+                    ? "Publish Quiz Live"
+                    : "Save Quiz as Draft"}
+                </span>
               </button>
             </div>
           </GlassCard>
@@ -331,9 +423,6 @@ export function AdminQuizUploader() {
                 {parsedRows.length} Valid Rows
               </span>
             </div>
-            <span className="text-xs text-slate-400 font-mono">
-              Zero backdrop-blur on rows (60 FPS scrolling)
-            </span>
           </div>
 
           <ReadingSurface className="p-0 overflow-hidden bg-slate-950/90">

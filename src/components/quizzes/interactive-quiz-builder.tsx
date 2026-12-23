@@ -34,6 +34,7 @@ export function InteractiveQuizBuilder({ subjectsTree = [] }: InteractiveQuizBui
   const [batchId, setBatchId] = useState("batch-2025");
   const [selectedSubjectId, setSelectedSubjectId] = useState<string>("");
   const [selectedChapterId, setSelectedChapterId] = useState<string>("");
+  const [isPublished, setIsPublished] = useState(true);
 
   // Default scoring applied to new questions
   const [defaultMarks, setDefaultMarks] = useState(4);
@@ -282,7 +283,7 @@ export function InteractiveQuizBuilder({ subjectsTree = [] }: InteractiveQuizBui
       batch_id: batchId,
       subject_id: selectedSubjectId || null,
       chapter_id: selectedChapterId || null,
-      is_published: true,
+      is_published: isPublished,
       questions: questions.map((q) => ({
         id: q.id,
         question_text: q.question_text.trim(),
@@ -305,12 +306,33 @@ export function InteractiveQuizBuilder({ subjectsTree = [] }: InteractiveQuizBui
     setIsPublishing(false);
 
     if (res.success) {
+      const savedTitle = title;
       setPublishResult({
         success: true,
-        message: `Quiz "${title}" published with ${res.totalQuestions} questions!`,
+        message: `Quiz "${savedTitle}" ${isPublished ? "published live" : "saved as draft"} with ${res.totalQuestions} questions!`,
         quizId: res.quizId,
       });
       localStorage.removeItem(STORAGE_KEY);
+      setTitle("");
+      setDurationMinutes(15);
+      setSelectedSubjectId("");
+      setSelectedChapterId("");
+      setIsPublished(true);
+      setQuestions([
+        {
+          id: `q-${Date.now()}`,
+          question_text: "",
+          option_a: "",
+          option_b: "",
+          option_c: "",
+          option_d: "",
+          correct_option: "",
+          marks: defaultMarks,
+          negative_marks: defaultNegativeMarks,
+          chapter_slug: "",
+          explanation: "",
+        },
+      ]);
     } else {
       setPublishResult({
         success: false,
@@ -346,10 +368,10 @@ export function InteractiveQuizBuilder({ subjectsTree = [] }: InteractiveQuizBui
           <div className="flex items-center gap-2">
             {publishResult.success && (
               <Link
-                href="/dashboard/quizzes"
+                href="/admin/quizzes"
                 className="px-4 py-2 rounded-xl bg-emerald-400 text-slate-950 font-['Space_Grotesk'] font-bold text-xs hover:bg-emerald-300 transition-colors flex items-center gap-1.5"
               >
-                <span>Student Quiz Center</span>
+                <span>Quizzes Manager</span>
                 <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
               </Link>
             )}
@@ -378,7 +400,7 @@ export function InteractiveQuizBuilder({ subjectsTree = [] }: InteractiveQuizBui
               </h2>
             </div>
             <p className="text-slate-400 text-xs mt-1">
-              Google Forms-style interactive question editor with immediate validation &amp; student mistake tagging.
+              Build MCQ questions with marks, negative marking, and explanations.
             </p>
           </div>
 
@@ -799,8 +821,18 @@ export function InteractiveQuizBuilder({ subjectsTree = [] }: InteractiveQuizBui
             </div>
           </div>
 
-          {/* Right: Validation Status & Publish Button */}
-          <div className="flex items-center gap-3 self-end sm:self-auto">
+          {/* Right: Publish Mode, Validation Status & Publish Button */}
+          <div className="flex flex-wrap items-center gap-3 self-end sm:self-auto">
+            <label className="flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={isPublished}
+                onChange={(e) => setIsPublished(e.target.checked)}
+                className="rounded border-white/20 bg-white/10"
+              />
+              <span>{isPublished ? "Publish live" : "Save as Draft"}</span>
+            </label>
+
             {!validationSummary.isValid && (
               <span className="text-[11px] text-amber-300 font-mono hidden md:inline">
                 {validationSummary.issues.length} incomplete field{validationSummary.issues.length > 1 ? "s" : ""}
@@ -821,7 +853,13 @@ export function InteractiveQuizBuilder({ subjectsTree = [] }: InteractiveQuizBui
               <span className="material-symbols-outlined text-[18px]">
                 {isPublishing ? "hourglass_top" : "publish"}
               </span>
-              <span>{isPublishing ? "Publishing Transaction..." : "Publish Quiz to Cohort"}</span>
+              <span>
+                {isPublishing
+                  ? "Saving..."
+                  : isPublished
+                  ? "Publish Quiz Live"
+                  : "Save as Draft"}
+              </span>
             </button>
           </div>
         </div>

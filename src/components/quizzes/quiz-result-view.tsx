@@ -20,8 +20,7 @@ export function QuizResultView({
   answers,
 }: QuizResultViewProps) {
   const scoreNum = parseFloat(attempt.score) || 0;
-  const totalNum = parseFloat(attempt.totalMarks) || 1;
-  const percentage = Math.round((scoreNum / totalNum) * 100);
+  const totalNum = parseFloat(attempt.totalMarks) || 0;
 
   const correctAnswersCount = questions.filter(
     (q) => answers[q.id] === q.correctOption
@@ -31,7 +30,10 @@ export function QuizResultView({
     (q) => answers[q.id] && answers[q.id] !== q.correctOption
   ).length;
 
-  const unansweredCount = questions.length - (correctAnswersCount + incorrectAnswersCount);
+  const attemptedCount = correctAnswersCount + incorrectAnswersCount;
+  const unansweredCount = Math.max(0, questions.length - attemptedCount);
+  const accuracyRate =
+    attemptedCount > 0 ? Math.round((correctAnswersCount / attemptedCount) * 100) : 0;
 
   return (
     <div className="flex flex-col gap-8 max-w-4xl mx-auto pb-20">
@@ -46,10 +48,11 @@ export function QuizResultView({
           </h1>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
           <Link
             href={`/dashboard/quizzes/${quiz.id}/take`}
-            className="px-4 py-2 rounded-xl liquid-glass-subtle hover:border-white/20 text-white text-xs font-['Space_Grotesk'] font-semibold flex items-center gap-1.5 transition-all"
+            title="Retaking this quiz will replace your previous score"
+            className="px-4 py-2 rounded-xl liquid-glass-subtle hover:border-amber-400/40 text-white text-xs font-['Space_Grotesk'] font-semibold flex items-center gap-1.5 transition-all"
           >
             <span className="material-symbols-outlined text-[16px]">refresh</span>
             <span>Retake Quiz</span>
@@ -63,6 +66,12 @@ export function QuizResultView({
             <span>All Quizzes</span>
           </Link>
         </div>
+      </div>
+
+      {/* Retake notice */}
+      <div className="px-4 py-2.5 rounded-xl bg-amber-500/10 border border-amber-500/25 text-amber-200 text-xs flex items-center gap-2">
+        <span className="material-symbols-outlined text-[16px] text-amber-400 shrink-0">info</span>
+        <span>Retaking this quiz will overwrite your saved score and answers above.</span>
       </div>
 
       {/* KPI Score Overview Bento Cards with animated score highlight */}
@@ -83,20 +92,25 @@ export function QuizResultView({
             <span
               className={cn(
                 "font-['Space_Grotesk'] text-2xl sm:text-3xl font-bold",
-                percentage >= 70 ? "text-emerald-400" : "text-amber-400"
+                accuracyRate >= 70 ? "text-emerald-400" : "text-amber-400"
               )}
             >
-              {percentage}%
+              {accuracyRate}%
+            </span>
+            <span className="text-[10px] text-slate-400 font-mono block mt-0.5">
+              {correctAnswersCount}/{attemptedCount} attempted
             </span>
           </div>
         </GlassCard>
 
         <GlassCard className="p-4 flex flex-col justify-between">
-          <span className="text-[11px] font-mono text-slate-400">Correct / Missed</span>
-          <div className="mt-2 text-xs font-mono flex items-center gap-2">
+          <span className="text-[11px] font-mono text-slate-400">Correct / Wrong / Skip</span>
+          <div className="mt-2 text-xs font-mono flex items-center gap-1.5 flex-wrap">
             <span className="text-emerald-400 font-bold text-base">+{correctAnswersCount}</span>
             <span className="text-slate-500">/</span>
             <span className="text-rose-400 font-bold text-base">-{incorrectAnswersCount}</span>
+            <span className="text-slate-500">/</span>
+            <span className="text-slate-300 font-bold text-base">{unansweredCount}</span>
           </div>
         </GlassCard>
 
@@ -172,10 +186,10 @@ export function QuizResultView({
                   </span>
                 </div>
 
-                {/* Concept Deep Link Button if chapter_slug exists */}
-                {q.chapterSlug && (
+                {/* Concept Deep Link Button if chapterSlug or quiz.chapterId exists */}
+                {(q.chapterSlug || quiz.chapterId) && (
                   <Link
-                    href="/dashboard/pyq"
+                    href={`/dashboard/pyq?chapter=${encodeURIComponent(q.chapterSlug || quiz.chapterId || "")}`}
                     className="px-3 py-1.5 rounded-xl liquid-pill-active text-sky-200 hover:text-white text-xs font-['Space_Grotesk'] font-semibold flex items-center gap-1.5 transition-all shadow-[0_0_12px_rgba(99,102,241,0.3)]"
                   >
                     <span className="material-symbols-outlined text-[15px]">menu_book</span>
@@ -228,7 +242,7 @@ export function QuizResultView({
                       >
                         {optKey}
                       </span>
-                      <span className="truncate">{optText}</span>
+                      <span className="leading-relaxed break-words">{optText}</span>
                     </div>
                   );
                 })}

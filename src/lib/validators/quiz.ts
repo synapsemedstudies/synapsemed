@@ -111,6 +111,20 @@ export function validateQuizRows(rawRows: Record<string, unknown>[]): QuizParseR
     }
   });
 
+  // Detect duplicate question_number values
+  const seenNumbers = new Set<number>();
+  validRows.forEach((row) => {
+    if (seenNumbers.has(row.question_number)) {
+      errors.push({
+        rowNumber: row.question_number + 1,
+        field: "question_number",
+        message: `Duplicate question_number #${row.question_number} found in spreadsheet`,
+      });
+    } else {
+      seenNumbers.add(row.question_number);
+    }
+  });
+
   return {
     validRows,
     errors,

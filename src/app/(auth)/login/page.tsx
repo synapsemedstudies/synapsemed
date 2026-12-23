@@ -50,7 +50,7 @@ export default function LoginPage({
             Enter your institutional credentials below.
           </p>
 
-          <LoginForm />
+          <LoginForm redirectTo={searchParams.redirect} />
 
           {/* Quick Demo Login Switcher (Development Only) */}
           {isDev && (

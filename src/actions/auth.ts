@@ -71,10 +71,21 @@ export async function loginAction(
     }
   }
 
+  // Honor safe relative redirect path if provided and allowed for this role
+  const rawRedirect = (formData.get("redirect") as string)?.trim() || "";
+  const isSafeRelative =
+    rawRedirect.startsWith("/") &&
+    !rawRedirect.startsWith("//") &&
+    !rawRedirect.startsWith("/login") &&
+    !rawRedirect.startsWith("/signup");
+
   if (role === "admin") {
-    redirect("/admin");
+    const dest = isSafeRelative && rawRedirect.startsWith("/admin") ? rawRedirect : "/admin";
+    redirect(dest);
   } else {
-    redirect("/dashboard");
+    const dest =
+      isSafeRelative && rawRedirect.startsWith("/dashboard") ? rawRedirect : "/dashboard";
+    redirect(dest);
   }
 }
 
@@ -109,18 +120,9 @@ export async function signupStudentAction(
       .limit(1);
 
     if (existingUser) {
-      // Check if this email already has a Supabase Auth account
-      const supabaseAdminCheck = getAdminClient();
-      const { data: authList } = await supabaseAdminCheck.auth.admin.listUsers();
-      const alreadyInAuth = authList?.users?.some(
-        (u) => u.email?.toLowerCase() === email
-      );
-
-      if (alreadyInAuth) {
-        return { error: "An account with this email address already exists. Please sign in instead." };
-      }
-
-      // Otherwise, this was a roster-imported student claiming their account
+      // Potentially a roster-imported student claiming their account.
+      // We avoid listUsers() (which only returns the first 50 users) and let
+      // supabaseAdmin.auth.admin.createUser() authoritatively reject already-registered emails.
       preImportedUserId = existingUser.id;
     }
 

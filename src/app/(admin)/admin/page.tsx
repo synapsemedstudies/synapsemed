@@ -53,11 +53,11 @@ export default async function AdminDashboardPage() {
             <span>Manage PYQs</span>
           </Link>
           <Link
-            href="/admin/quizzes/new"
+            href="/admin/quizzes"
             className="px-4 py-2.5 rounded-xl liquid-glass-card hover:border-white/20 text-white text-xs font-['Space_Grotesk'] font-semibold active:scale-95 transition-all flex items-center gap-2"
           >
             <span className="material-symbols-outlined text-[18px]">assignment</span>
-            <span>Create Quiz</span>
+            <span>Manage Quizzes</span>
           </Link>
         </div>
       </div>
@@ -134,10 +134,10 @@ export default async function AdminDashboardPage() {
               {quizCount}
             </div>
             <Link
-              href="/admin/quizzes/new"
+              href="/admin/quizzes"
               className="text-[11px] text-purple-300 hover:text-white mt-2 inline-flex items-center gap-1 font-medium transition-colors"
             >
-              <span>Create / Ingest Quizzes</span>
+              <span>Manage Live Quizzes</span>
               <span className="material-symbols-outlined text-[14px]">arrow_forward</span>
             </Link>
           </div>

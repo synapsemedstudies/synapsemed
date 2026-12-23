@@ -17,9 +17,11 @@ export function StudentPYQBrowser({
   initialChapterId,
   initialQuestions = [],
 }: StudentPYQBrowserProps) {
-  // Find initial subject & chapter (only pre-select chapter if explicitly passed in URL)
+  // Find initial subject & chapter (supports matching by chapter ID or slug)
   const matchedChapter = initialChapterId
-    ? syllabus.flatMap((s) => s.chapters).find((c) => c.id === initialChapterId)
+    ? syllabus
+        .flatMap((s) => s.chapters)
+        .find((c) => c.id === initialChapterId || c.slug === initialChapterId)
     : undefined;
   const matchedSubject = matchedChapter
     ? syllabus.find((s) => s.id === matchedChapter.subjectId)
@@ -58,6 +60,18 @@ export function StudentPYQBrowser({
   // Active Subject & Chapter
   const activeSubject = syllabus.find((s) => s.id === selectedSubjectId);
   const activeChapter = activeSubject?.chapters.find((c) => c.id === selectedChapterId);
+
+  // Sync selectedChapterId into the URL (?chapter=...) so refresh/sharing preserves the view
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const url = new URL(window.location.href);
+    if (selectedChapterId) {
+      url.searchParams.set("chapter", selectedChapterId);
+    } else {
+      url.searchParams.delete("chapter");
+    }
+    window.history.replaceState(null, "", url.pathname + url.search);
+  }, [selectedChapterId]);
 
   // Load questions when selected chapter changes using abortable GET + client cache
   useEffect(() => {
