@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { AmbientBackdrop } from "@/components/ui/glass";
+import { RouteProgressBar } from "@/components/ui/route-progress-bar";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -24,6 +26,9 @@ export default function RootLayout({
         />
       </head>
       <body className="bg-[#07080f] text-[#e2e8f0] font-sans antialiased min-h-screen relative overflow-x-hidden selection:bg-indigo-500/40 selection:text-white">
+        <Suspense fallback={null}>
+          <RouteProgressBar />
+        </Suspense>
         <AmbientBackdrop />
         <div className="relative z-10 flex min-h-screen flex-col">
           {children}
